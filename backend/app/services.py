@@ -103,22 +103,52 @@ def _chain_intact(db: Session) -> bool:
 
 
 def dashboard(db: Session, user: User) -> dict:
-    """Command Center data. Only reports what exists today; later stages add assets/findings."""
-    ws_ids = [w.id for w in db.scalars(select(Workspace).where(Workspace.owner_id == user.id))]
-    kinds = dict(db.execute(select(Target.kind, func.count()).where(Target.workspace_id.in_(ws_ids))
-                            .group_by(Target.kind)).all()) if ws_ids else {}
-    recent = list(db.scalars(select(AuditLog).where(AuditLog.workspace_id.in_(ws_ids))
-                             .order_by(AuditLog.id.desc()).limit(15))) if ws_ids else []
-    outcomes = dict(db.execute(select(AuditLog.outcome, func.count()).where(AuditLog.workspace_id.in_(ws_ids))
-                               .group_by(AuditLog.outcome)).all()) if ws_ids else {}
-    ok = _chain_intact(db)
+    """Command Center data: everything is read from the database (nothing is estimated)."""
+    from . import __version__, migrate
+    from .models import Asset, Finding, Scan, Service
+    from .modules import lab
+    from .rules import SEVERITY_ORDER
+    workspaces = list(db.scalars(select(Workspace).where(Workspace.owner_id == user.id).order_by(Workspace.id)))
+    ws_ids = [w.id for w in workspaces]
+    kinds = dict(db.execute(select(Target.kind, func.count()).where(Target.workspace_id.in_(ws_ids)).group_by(Target.kind)).all()) if ws_ids else {}
+    recent = list(db.scalars(select(AuditLog).where(AuditLog.workspace_id.in_(ws_ids)).order_by(AuditLog.id.desc()).limit(15))) if ws_ids else []
+    outcomes = dict(db.execute(select(AuditLog.outcome, func.count()).where(AuditLog.workspace_id.in_(ws_ids)).group_by(AuditLog.outcome)).all()) if ws_ids else {}
     state = db.scalars(select(SystemState)).first()
+    open_findings = list(db.scalars(select(Finding).where(Finding.workspace_id.in_(ws_ids), Finding.status == "open"))) if ws_ids else []
+    sev = {s: 0 for s in SEVERITY_ORDER}
+    for f in open_findings:
+        sev[f.severity] += 1
+    bins = {"0-2.5": 0, "2.5-5": 0, "5-7.5": 0, "7.5-10": 0}
+    for f in open_findings:
+        bins["0-2.5" if f.risk_score < 2.5 else "2.5-5" if f.risk_score < 5 else "5-7.5" if f.risk_score < 7.5 else "7.5-10"] += 1
+    assets = list(db.scalars(select(Asset).where(Asset.workspace_id.in_(ws_ids)))) if ws_ids else []
+    scans = list(db.scalars(select(Scan).where(Scan.workspace_id.in_(ws_ids)).order_by(Scan.id.desc()).limit(8))) if ws_ids else []
+    per_ws = []
+    for w in workspaces:
+        last = db.scalars(select(Scan).where(Scan.workspace_id == w.id).order_by(Scan.id.desc())).first()
+        per_ws.append({"id": w.id, "name": w.name, "is_sample": w.is_sample, "simulation_mode": w.simulation_mode,
+                       "assets": sum(1 for a in assets if a.workspace_id == w.id),
+                       "open_findings": sum(1 for f in open_findings if f.workspace_id == w.id),
+                       "last_scan": {"kind": last.kind, "status": last.status, "at": (last.finished_at or last.created_at).isoformat()} if last else None})
+    try:
+        db.execute(select(1))
+        db_ok = True
+    except Exception:
+        db_ok = False
     return {
+        "version": __version__,
         "workspaces": len(ws_ids),
         "targets": {"total": sum(kinds.values()), "by_kind": kinds},
-        "audit": {"outcomes": outcomes, "chain_intact": ok},
+        "assets": {"total": len(assets), "by_category": {c: sum(1 for a in assets if a.category == c) for c in sorted({a.category for a in assets})},
+                   "services": db.scalar(select(func.count()).select_from(Service).where(Service.asset_id.in_([a.id for a in assets] or [0])))},
+        "findings": {"open": len(open_findings), "by_severity": sev, "verified": sum(1 for f in open_findings if f.verified), "risk_distribution": bins},
+        "assessments": per_ws,
+        "recent_scans": [{"id": s.id, "workspace_id": s.workspace_id, "kind": s.kind, "target": s.target, "status": s.status, "simulated": s.simulated,
+                          "at": (s.finished_at or s.created_at).isoformat()} for s in scans],
+        "audit": {"outcomes": outcomes, "chain_intact": _chain_intact(db)},
         "emergency_stop": bool(state and state.emergency_stop),
-        "recent_activity": [{"id": e.id, "time": e.created_at.isoformat(), "action": e.action,
-                             "detail": e.detail, "outcome": e.outcome} for e in recent],
-        "modules_pending": ["intel", "recon", "vulnerabilities", "lab", "attack_paths", "reports"],
+        "recent_activity": [{"id": e.id, "time": e.created_at.isoformat(), "action": e.action, "detail": e.detail, "outcome": e.outcome} for e in recent],
+        "health": {"database": db_ok, "schema_revision": migrate.current_revision(db.get_bind()), "scans_running":
+                   db.scalar(select(func.count()).select_from(Scan).where(Scan.status.in_(("queued", "running")))) or 0,
+                   "lab": lab.status()["running"]},
     }

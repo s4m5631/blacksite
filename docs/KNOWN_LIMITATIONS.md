@@ -1,64 +1,49 @@
-# Status, known limitations and honest scope (v0.1.0)
+# Status, verification and known limitations (v0.2.0)
 
-## What works (and was tested)
+## What was verified, and how
 | Area | Verified by |
 |---|---|
-| Operator accounts, JWT login, closed registration after first operator, login lockout | API tests, browser tests |
-| Per-user workspace isolation on every endpoint | API tests (cross-user attempts on all routes) |
-| Workspace safety settings (stored, validated, audited) | API + browser tests |
-| Scope registration/validation, scope checks, parser-trick rejection | 70 scope tests, API + browser tests |
-| `authorise_operation()` gate incl. emergency stop and audit logging | API tests |
-| Hash-chained audit log; tamper and deletion detection; concurrent writers (threads and processes) | API + concurrency tests on SQLite **and** PostgreSQL 16 |
-| Command Center, Workspaces, Scope, Audit Log pages, mobile layout | 44-check browser suite (Chromium) |
-| `blacksite` CLI workflows | CLI tests (subprocess) |
+| Accounts, scope, audit chain, emergency stop, workspace isolation | API tests on SQLite and PostgreSQL 16; concurrency tests with threads and separate processes |
+| Scan engine: simulation sends nothing, scope/emergency stop/rate limit/timeout enforced **during** a scan, cancel, one scan per workspace, restart recovery | tests against real local HTTP/HTTPS servers |
+| DNS-rebinding protection and connection pinning | test with a real local DNS server |
+| Digital Intelligence (DNS, SPF/DMARC, CT, technology, TLS) | tests with a real local DNS server, a local CT-format server and a local web server |
+| Recon, vulnerability checks, TLS assessment (expired, weak key, self-signed, legacy protocol) | tests with generated certificates and local servers |
+| Exploit lab (6 labs, vulnerable exploited / patched blocked) and scanner-vs-lab integration | tests and browser checks |
+| Attack paths (evidence on every edge, verified/potential, scoring math) | tests with the sample data and hand-built graphs |
+| PDF reports (content extracted back from the PDF, escaping, screenshots, history) | tests; pages inspected visually |
+| Migrations (fresh, idempotent, a v0.1.0-style database with data and audit chain, downgrade, no drift from the models) | tests |
+| All pages in a real browser, including downloads, screenshots upload, graphs, emergency stop, mobile layout | 75 Chromium checks against the production-like stack (PostgreSQL + nginx + CSP) |
+| Dependencies | `pip-audit`, `npm audit`, `bandit` clean |
 
-## What is NOT built (do not assume it exists)
-- **Digital Intelligence, Infrastructure Reconnaissance, Vulnerability Intelligence, Exploit Research Lab, Attack Path Intelligence, PDF Reporting.** No scanning or network activity of any kind happens in v0.1.0.
-- Command Center has no asset, vulnerability or risk statistics (there is nothing to count yet). It says so instead of showing sample data.
-- CLI commands `intel`, `assets`, `vulnerabilities`, `attackpaths`, `lab`, `report` do not exist yet.
-- Workspace rename/delete, password change, user administration UI, role-based access (all operators are equal).
+## NOT verified (be aware before relying on it)
+- **Docker images were never built or run.** Docker Hub was unreachable in the development sandbox. Verified instead: `docker compose config`, a clean-virtualenv install from `requirements.txt`
+  that starts, migrates and serves, `npm ci` + build, and the nginx config on nginx 1.24. Your first `docker compose up --build` is the first real test.
+- **Live internet services.** No query was sent to real DNS zones or to crt.sh. The CT parser follows crt.sh's documented JSON (`name_value`, `issuer_name`) and is tested against a local server
+  returning that format; if crt.sh changes its format, the CT section degrades to "unavailable" (never fails the scan).
+- Browsers other than Chromium (Firefox, Safari); formal accessibility audit; load and penetration testing; the GitHub Actions workflow.
+- IPv6 range reconnaissance and the PostgreSQL downgrade path (tested on SQLite only).
 
-## Stored but not yet enforced
-**Simulation mode, max requests/second and timeout** are saved, validated and audited, but no module exists yet that reads
-them. `ratelimit.RateLimiter` is implemented and unit-tested but not used by anything yet. They become real controls when
-Stage 2 modules are built; until then they are configuration only.
+## What the tools do not do
+- **Not a full scanner.** Checks are a curated, non-destructive set. Input testing only looks for reflected markers and database error text, so false negatives are expected, and findings marked "not verified" are inferences. Review evidence before acting.
+- **Reconnaissance** uses TCP connects only (no UDP, no OS fingerprinting, no raw packets) and is restricted to private/loopback ranges. Public address space cannot be port-scanned.
+- **Intelligence** has no WHOIS, ASN/geolocation, subdomain brute-forcing or breach data. Technology fingerprinting uses a small signature set from one HTTP response.
+- **TLS protocol probing** reports a legacy protocol only when a handshake completes; "not accepted" can also mean this machine's OpenSSL cannot speak it.
+- **Screenshots** are attached manually (PNG upload); automatic page capture is not implemented. Reports use built-in Latin-1 fonts (other characters print as `?`) and contain no charts.
+- **Attack paths** use only recorded data. Identities, permissions and links are entered by the operator (each with a basis); nothing is discovered automatically, so the paths are as good as the inputs.
+- The HTTP client has no proxy support, no redirect following, and caps responses at 256 KB.
 
-## Security limitations
-- **Domain scope is matched by name only.** A domain registered in scope could later resolve to an address you do not own
-  (DNS rebinding, or a changed record). Stage 2 modules must also validate the resolved IP at connection time. Not done yet.
-- **The audit log is tamper-evident, not tamper-proof.** Edits or deleted rows are detected, but someone with full
-  database write access can recompute the whole chain. Ship logs elsewhere if you need stronger guarantees.
-- Login events, lockouts and emergency-stop changes are global (no workspace); they are in the chain but not shown in the
-  per-workspace Audit page or `history`.
-- **Emergency stop is global.** Any operator can engage or release it for everyone.
-- **Tokens live in `sessionStorage`** and cannot be revoked server-side before they expire (default 60 min). React escaping and the
-  Content-Security-Policy reduce XSS risk, but a successful XSS could steal the token.
-- **Login throttle is in memory**, per process, and is keyed by client address + username. Behind a reverse proxy the client address is the proxy's.
-  It resets on restart. Run a single API worker (the default).
-- **No TLS.** Run behind a TLS-terminating reverse proxy for anything except localhost.
-- CLI trust model: anyone who can run the CLI against the database is effectively an administrator (`--as` is not authenticated).
-  Passing `--password` on the command line exposes it in shell history; use the interactive prompt.
-- The `web` container runs nginx's master process as root (standard `nginx:alpine`); the API container runs as an unprivileged user.
-- Passwords are limited to 72 bytes (bcrypt limit); internationalised domain names must be entered in punycode (`xn--...`).
-- IPv4 scope entries must be /24 or narrower; IPv6 must be /112 or narrower.
-
-## Operational limitations
-- **No database migrations.** Tables are created automatically on first start; later releases that change the schema will need a
-  migration tool (Alembic is planned) or a fresh database.
-- PostgreSQL 16 and SQLite are the only tested databases. SQLite is for development.
-- The CLI is a wrapper script (`cli/blacksite`), not a pip-installable package.
+## Security and operations limitations
+- Audit chain is tamper-evident, not tamper-proof (someone with full database write access can rebuild it). Login events and emergency-stop changes are global and are not shown in the per-workspace Audit page.
+- Emergency stop is global: any operator can engage or release it. All operators are equal (no roles).
+- Tokens live in `sessionStorage` and cannot be revoked before they expire (60 min default). Login throttle is in memory, per process, keyed by client address + username (behind a proxy: the proxy's address).
+  Run a single API worker (the default); scans run in threads of that process and are marked failed if the server restarts.
+- No TLS (use a reverse proxy). The web container runs nginx's master as root; the API container is unprivileged. Passwords are limited to 72 bytes.
+- The exploit lab runs **inside the API process** on loopback. In Docker that is the API container's loopback: scans and proofs of concept from the same container work, but you cannot open the lab from your browser.
+  The lab app is deliberately vulnerable; its only protection is that it is bound to 127.0.0.1 and holds fake data.
+- Reports are stored in the database (PDF bytes). No workspace rename/delete, no password change or user administration UI.
+- The CLI is a wrapper script, not a pip package; anyone who can run it against the database acts as an administrator (`--as` is not authenticated).
+- IPv4 scope entries must be /24 or narrower (IPv6 /112); internationalised domains must be entered in punycode.
 - Timestamps are stored in UTC and shown in the browser's local time.
 
-## Testing limitations
-- **Docker images were not built or run by the author.** In the development sandbox, Docker Hub was unreachable. What *was* verified:
-  `docker compose config` (including failure when secrets are missing), a clean-virtualenv install from `requirements.txt`,
-  a non-root production-mode start against PostgreSQL 16, `npm ci` + build from the lockfile, and the nginx configuration on nginx 1.24.
-  The first `docker compose up --build` on your machine is the first real test of the images.
-- Browser tests ran in **Chromium only**. Firefox and Safari are untested.
-- Accessibility basics are in place (labels, live regions, focus outline, keyboard operation of forms) but no formal audit was done.
-- The GitHub Actions workflow has not been run yet.
-- No load or penetration testing was done.
-
 ## Demo data
-The screenshots in the README were produced by driving the real UI against a fresh database. The targets are lab-style names and
-private ranges (`192.168.56.0/24`, `dvwa.lab.example`); nothing was scanned.
+The sample workspace (`source = sample`) uses fictional hosts in documentation ranges and is labelled in the UI and in reports. Screenshots mix real results (local test server, lab) and that sample workspace, as captioned in the README.

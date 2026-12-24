@@ -34,7 +34,7 @@ export default function Scope() {
       {loaded && list.length === 0 ? <p className="text-mute">Create a workspace first (Workspaces).</p> : (
         <>
           <label className="flex items-center gap-2">Workspace
-            <select className="input w-auto" value={sel?.id ?? ""} onChange={(e) => select(Number(e.target.value))}>
+            <select className="input w-auto" aria-label="Workspace" value={sel?.id ?? ""} onChange={(e) => select(Number(e.target.value))}>
               {list.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
             </select></label>
           {view}

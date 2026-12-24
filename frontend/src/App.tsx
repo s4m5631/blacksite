@@ -5,15 +5,26 @@ import CommandCenter from "./pages/CommandCenter";
 import Workspaces from "./pages/Workspaces";
 import Scope from "./pages/Scope";
 import Audit from "./pages/Audit";
+import Intel from "./pages/Intel";
+import Recon from "./pages/Recon";
+import Vulns from "./pages/Vulns";
+import Lab from "./pages/Lab";
+import AttackPaths from "./pages/AttackPaths";
+import Reports from "./pages/Reports";
 
-type Page = "command" | "workspaces" | "scope" | "audit";
+type Page = "command" | "workspaces" | "scope" | "intel" | "recon" | "vulns" | "lab" | "paths" | "reports" | "audit";
 const NAV: { id: Page; label: string }[] = [
   { id: "command", label: "Command Center" },
   { id: "workspaces", label: "Workspaces" },
   { id: "scope", label: "Scope" },
+  { id: "intel", label: "Intelligence" },
+  { id: "recon", label: "Recon" },
+  { id: "vulns", label: "Vulnerabilities" },
+  { id: "lab", label: "Exploit Lab" },
+  { id: "paths", label: "Attack Paths" },
+  { id: "reports", label: "Reports" },
   { id: "audit", label: "Audit Log" },
 ];
-const PENDING = ["Digital Intelligence", "Infrastructure Recon", "Vulnerability Intel", "Exploit Lab", "Attack Paths", "Reports"];
 
 export default function App() {
   const [authed, setAuthed] = useState(isLoggedIn());
@@ -46,7 +57,7 @@ export default function App() {
         <div className="px-4 py-3 md:py-4 border-b border-line flex items-center justify-between gap-2">
           <div>
             <div className="text-milbright font-bold tracking-widest">BLACKSITE</div>
-            <div className="text-mute text-xs hidden md:block">v0.1 · stage 1</div>
+            <div className="text-mute text-xs hidden md:block">v0.2</div>
           </div>
           <div className="flex gap-2 md:hidden">{actions}</div>
         </div>
@@ -57,17 +68,21 @@ export default function App() {
               {n.label}
             </button>
           ))}
-          <div className="hidden md:block px-4 pt-4 pb-1 text-mute text-xs">Not built yet</div>
-          {PENDING.map((p) => <div key={p} className="hidden md:block px-4 py-1.5 text-mute/60 border-l-2 border-transparent">{p}</div>)}
         </nav>
         <div className="hidden md:flex flex-col gap-2 p-3 border-t border-line">{actions}</div>
       </aside>
       <main className="flex-1 overflow-y-auto">
         {stopped && <div role="alert" className="bg-crit/15 border-b border-crit text-crit px-4 py-2">Emergency stop is engaged. All operations are halted until it is released.</div>}
-        <div className="p-4 md:p-6 max-w-6xl">
+        <div className="p-4 md:p-6 max-w-7xl">
           {page === "command" && <CommandCenter />}
           {page === "workspaces" && <Workspaces />}
           {page === "scope" && <Scope />}
+          {page === "intel" && <Intel />}
+          {page === "recon" && <Recon />}
+          {page === "vulns" && <Vulns />}
+          {page === "lab" && <Lab />}
+          {page === "paths" && <AttackPaths />}
+          {page === "reports" && <Reports />}
           {page === "audit" && <Audit />}
         </div>
       </main>

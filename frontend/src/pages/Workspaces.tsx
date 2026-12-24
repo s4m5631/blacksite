@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api, Workspace } from "../api";
+import { Tag } from "../components";
 import { useMessage, useWorkspaces } from "../ui";
 
 /** Updates instantly, asks before disabling simulation mode, and reverts if the server rejects the change. */
@@ -41,8 +42,12 @@ export default function Workspaces() {
           {loaded && list.length === 0 && <p className="p-3 text-mute">No workspaces yet. Create one below.</p>}
           <ul>{list.map((w) => (
             <li key={w.id}><button onClick={() => select(w.id)} aria-current={sel?.id === w.id ? "true" : undefined}
-              className={`w-full text-left px-3 py-2 border-l-2 ${sel?.id === w.id ? "border-milbright bg-raised" : "border-transparent hover:bg-raised"}`}>{w.name}</button></li>
+              className={`w-full text-left px-3 py-2 border-l-2 ${sel?.id === w.id ? "border-milbright bg-raised" : "border-transparent hover:bg-raised"}`}>{w.name} {w.is_sample && <Tag tone="amber">sample</Tag>}</button></li>
           ))}</ul>
+          <div className="p-3 border-t border-line space-y-1">
+            <button className="btn w-full" onClick={() => run(async () => { const w = await api.loadSample(); await reload(w.id); return { tone: "ok", text: "Sample workspace ready. It contains demonstration data, not scan results." }; })}>Load sample data</button>
+            <p className="text-mute text-xs">Adds a clearly labelled demo workspace (fictional hosts) to explore every page. Scans are disabled in it.</p>
+          </div>
           <form onSubmit={create} className="p-3 border-t border-line space-y-2">
             <input className="input" placeholder="Workspace name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required aria-label="Workspace name" />
             <input className="input" placeholder="Description (optional)" value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={2000} aria-label="Description" />
@@ -53,7 +58,7 @@ export default function Workspaces() {
         {sel && (
           <div className="md:col-span-2 space-y-3">
             <section className="panel">
-              <h2 className="panel-title">{sel.name}</h2>
+              <h2 className="panel-title">{sel.name} {sel.is_sample && <Tag tone="amber">SAMPLE DATA</Tag>}</h2>
               <p className="p-3 text-mute">{sel.description || "No description."}</p>
             </section>
             <section className="panel">
@@ -67,7 +72,7 @@ export default function Workspaces() {
                   <input type="number" min={1} max={60} className="input w-20" defaultValue={sel.timeout_seconds} key={`t${sel.id}${sel.timeout_seconds}`}
                     onBlur={(e) => { const n = Number(e.target.value); if (n !== sel.timeout_seconds) patch({ timeout_seconds: n }); }} /></label>
               </div>
-              <p className="px-3 pb-3 text-mute text-xs">These values are stored and audited now. The scanning modules that enforce them arrive in stage 2 onward.</p>
+              <p className="px-3 pb-3 text-mute text-xs">Enforced on every scan: with simulation on, scans only show a plan and send nothing; otherwise requests are paced at the rate limit and cut off at the timeout. The emergency stop and scope are re-checked before every request.</p>
             </section>
           </div>
         )}

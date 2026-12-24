@@ -1,52 +1,42 @@
-# BLACKSITE architecture (v0.1.0, stage 1)
+# BLACKSITE architecture (v0.2.0)
 
 ```
-Browser ──▶ nginx (serves React build, CSP, proxies /api) ──▶ FastAPI ──▶ services.py ──▶ SQLAlchemy ──▶ PostgreSQL
-                                                                 ▲              ▲
-                         Typer CLI ──────────────────────────────┴──────────────┘ (CLI calls services directly)
+Browser -> nginx (React build, CSP, /api proxy) -> FastAPI -> services / scans / modules -> SQLAlchemy -> PostgreSQL
+                                                      ^
+                       Typer CLI ---------------------+   (same code paths: scans.start_scan, reports.build_report, ...)
 ```
 
-**Design rule:** routers and the CLI are thin. Behaviour lives in `services.py`, `scope.py` and `audit.py`, so the API and CLI can
-never disagree about what is allowed.
-
-## Backend modules (`backend/app`)
+## Backend (`backend/app`)
 | Module | Responsibility |
 |---|---|
-| `config.py` | environment settings; refuses weak/missing secrets in production |
-| `models.py` | tables; `UTCDateTime` type so SQLite and PostgreSQL both return UTC-aware times |
-| `security.py` | bcrypt password hashing, JWT (HS256) creation/verification |
-| `throttle.py` | in-memory login lockout |
-| `scope.py` | **target validation and scope matching** (the safety-critical part) |
-| `audit.py` | hash-chained audit log, verification, concurrency control |
-| `services.py` | business logic shared by API and CLI, dashboard aggregation |
-| `ratelimit.py` | token-bucket limiter for future modules (not used yet) |
-| `routers/` | `auth`, `workspaces`, `system` (dashboard, emergency stop, health) |
+| `config.py`, `db.py`, `migrate.py`, `migrations/` | settings (refuses weak secrets in production); engine; **Alembic** migrations run at startup (fresh DB, or a v0.1.0 DB is stamped then upgraded) |
+| `models.py` | all tables; `UTCDateTime` makes SQLite and PostgreSQL both return UTC-aware times |
+| `security.py`, `throttle.py`, `deps.py` | bcrypt, JWT, login lockout, auth dependency |
+| `scope.py` | target validation, host extraction that fails closed, scope matching, `authorise_operation()` |
+| `opctx.py` | **runtime enforcement**: `ctx.check(host)` = emergency stop + scope (re-read each call) + rate limit |
+| `net.py` | guarded networking: DNS with resolved-IP validation and connection pinning, HTTP with body cap and no auto-redirects, TCP probes, TLS probe |
+| `scans.py` | scan lifecycle: validation, **simulation mode**, background thread, one active scan per workspace, cancel, restart recovery |
+| `modules/intel.py`, `recon.py`, `vulns.py`, `lab.py` | the four scan/lab modules; `lab_app.py` is the loopback-only vulnerable app |
+| `rules.py`, `store.py` | catalogue of 40 finding rules; deduplicated persistence of assets, services, findings, evidence with redaction |
+| `attackpaths.py` | graph builder and path ranking (formula in the module docstring) |
+| `reports.py`, `sample_data.py`, `fingerprint.py` | PDF generation; labelled demo data; passive technology signatures |
+| `audit.py` | hash-chained log; process lock + PostgreSQL advisory lock + UNIQUE(prev_hash) so the chain cannot fork |
+| `routers/` | `auth`, `workspaces`, `system`, `ops` (scans, assets, findings, evidence), `analysis` (lab, identities, paths, reports, sample) |
 
-## The safety gate
-Every future module must call `scope.authorise_operation(db, workspace, candidate, user_id=..., operation=...)` before touching a target. It
-(1) refuses if the emergency stop is engaged, (2) checks the candidate against the workspace's registered targets, (3) writes an audit
-entry either way, and raises `ScopeError` when refused.
+## Scan execution
+`start_scan` validates the target and parameters, calls `authorise_operation` (audited), then either records a **simulation** (plan only) or runs the
+module with an `OpContext`. Modules never open sockets directly: every request goes through `ctx.check()` then `net.*`. Modules commit after each
+finding so no database write transaction is held during network I/O (otherwise an emergency stop could be delayed on SQLite).
 
-Scope matching fails closed. `extract_host()` rejects backslashes, `@`, whitespace, control characters and numeric-looking hosts, because Python's URL
-parser and real HTTP clients disagree on those inputs; an ambiguous candidate is treated as out of scope rather than guessed.
+## Data model
+`users` -> `workspaces` -> `targets` (scope) / `scans` / `assets` -> `services` / `findings` -> `evidence` / `intel_reports` / `identities` -> `permissions` /
+`asset_links` / `reports` (PDF stored in the database) / `lab_runs` / `audit_log` / `system_state`. Every collected record has `source` = `scan`, `manual` or `sample`.
 
-## Audit chain
-`entry_hash = SHA256(prev_hash | utc timestamp | user | workspace | action | detail | outcome)`. `prev_hash` has a UNIQUE constraint, so the chain
-cannot fork: if two writers race, the loser retries on top of the winner. A process lock, and on PostgreSQL an advisory lock, reduce those retries.
-
-## Database
-| Table | Purpose |
-|---|---|
-| `users` | operators (bcrypt hashes, lower-case usernames) |
-| `workspaces` | one engagement; simulation_mode, max_rps, timeout |
-| `targets` | scope entries (domain / ip / cidr) + authorisation note + who confirmed |
-| `audit_log` | append-only, hash-chained |
-| `system_state` | global emergency-stop flag |
-
-Planned for later stages: assets, scans, findings, evidence, attack-graph edges, reports.
+## Attack-path model
+Nodes: attacker, assets, services, findings (foothold/disclosure only), identities. Edges: `reaches`, `runs_on` (structural, not traversed), `exposes`,
+`grants_foothold`, `leaks_credentials_of`, `discloses_info_about`, `can_access:<level>`, `network_reach`/`trust`, `pivot_reaches`. An edge is *verified* if directly observed
+or operator-verified, otherwise *potential* (cost x1.5, likelihood x0.5). Dijkstra runs once per attacker entry service so distinct routes to the same asset stay visible.
 
 ## Frontend (`frontend/src`)
-React 18 + TypeScript (strict) + Tailwind 3 + Vite. `api.ts` is the typed API client; `ui.tsx` holds the shared workspace selection and message hook;
-pages: `Login`, `CommandCenter`, `Workspaces`, `Scope`, `Audit`. The JWT is kept in `sessionStorage`.
-
-For known limits see `KNOWN_LIMITATIONS.md`.
+React 18 + TypeScript strict + Tailwind + Vite. `api.ts` typed client; `ui.tsx` shared workspace selection/messages; `components.tsx` scan runner (polling), badges, workspace bar;
+`Graph.tsx` Cytoscape (lazy-loaded). The JWT is kept in `sessionStorage`.

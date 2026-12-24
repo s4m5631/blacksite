@@ -15,7 +15,6 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
 
 from app import db as dbmod
 from app import models  # noqa: F401  (register tables)
@@ -27,13 +26,19 @@ TEST_DB = os.environ.get("BLACKSITE_TEST_DATABASE_URL")
 
 
 @pytest.fixture()
-def engine():
+def engine(tmp_path):
+    """A fresh database per test, built by running the real Alembic migrations (file-backed SQLite so that scan
+    threads and test servers can use their own connections, or PostgreSQL when BLACKSITE_TEST_DATABASE_URL is set)."""
+    from sqlalchemy import text
     if TEST_DB:
         eng = create_engine(TEST_DB, pool_size=10)
+        dbmod.Base.metadata.drop_all(eng)
+        with eng.begin() as c:
+            c.execute(text("DROP TABLE IF EXISTS alembic_version"))
     else:
-        eng = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    dbmod.Base.metadata.drop_all(eng)
-    dbmod.Base.metadata.create_all(eng)
+        eng = create_engine(f"sqlite:///{tmp_path}/test.db", connect_args={"timeout": 30})
+    from app import migrate
+    migrate.upgrade(eng)
     yield eng
     eng.dispose()
 

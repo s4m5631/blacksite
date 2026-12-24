@@ -5,17 +5,19 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
-from .db import init_db
-from .routers import auth, system, workspaces
+from .db import SessionLocal, init_db
+from . import modules, scans  # noqa: F401  (importing modules registers the scan kinds)
+from .routers import analysis, auth, ops, system, workspaces
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    scans.reap_interrupted(SessionLocal)
     yield
 
 
-app = FastAPI(title="BLACKSITE", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="BLACKSITE", version="0.2.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
                    allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
 
@@ -30,5 +32,5 @@ async def security_headers(request: Request, call_next):
     return response
 
 
-for r in (auth.router, workspaces.router, system.router):
+for r in (auth.router, workspaces.router, system.router, ops.router, analysis.router, analysis.sample_router):
     app.include_router(r)

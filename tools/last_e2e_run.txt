@@ -29,8 +29,39 @@ PASS audit log lists registered target and denied attempts
 PASS dashboard chain status shows intact
 PASS API timestamps are real UTC (newest event is seconds old, not hours)
 PASS XSS payloads are shown as text and never executed
+PASS sample data loads into a clearly labelled workspace
+PASS dashboard shows real counts from the sample data (6 open findings, 5 assets)
+PASS sample workspace hides the scan form (scans disabled)
+PASS finding detail shows evidence, remediation and verified state
+PASS Cytoscape attack graph renders on a canvas
+PASS ranked paths list verified/potential status with evidence
+PASS PDF report downloads through the UI and is watermarked as sample data
+PASS simulation mode shows a plan and sends nothing
+PASS turning simulation off asks for confirmation
+PASS live scan completes in the background and findings appear
+PASS secrets in evidence are redacted in the UI
+PASS screenshot evidence uploads and displays (blob images allowed by CSP)
+PASS marking a finding false-positive removes it from the open list
+PASS recon finds the host, identifies the web service and categorises it
+PASS topology graph renders
+PASS lab lists six weaknesses with explanations
+PASS every lab shows vulnerable=exploited and patched=blocked
+PASS scanner finds reflected input in the vulnerable lab app
+PASS emergency stop refuses a new scan and nothing reaches the target
+PASS emergency stop also blocks lab runs
+PASS a permission without a proper basis is refused
+PASS no attack path is invented from an exposed service alone
+PASS intelligence preview lists the DNS/CT/technology steps without sending anything
+PASS intelligence report renders DNS, email security, CT, infrastructure, technology
+PASS mobile 390px: Intelligence has no horizontal page scroll
+PASS mobile 390px: Recon has no horizontal page scroll
+PASS mobile 390px: Vulnerabilities has no horizontal page scroll
+PASS mobile 390px: Exploit Lab has no horizontal page scroll
+PASS mobile 390px: Attack Paths has no horizontal page scroll
+PASS mobile 390px: Reports has no horizontal page scroll
+PASS mobile 390px: Command Center has no horizontal page scroll
 PASS mobile: emergency stop is visible and inside the viewport
-PASS mobile: all four navigation items exist
+PASS mobile: all ten navigation items exist
 PASS mobile 390px: Command Center has no horizontal page scroll
 PASS mobile 390px: Workspaces has no horizontal page scroll
 PASS mobile 390px: Scope has no horizontal page scroll
@@ -44,6 +75,6 @@ PASS login lockout message shown after repeated failures
 PASS a different username is not locked out; original operator can log back in
 PASS no JS errors, CSP violations or failed requests in the browser
 
-44/44 browser checks passed
+75/75 browser checks passed
 --- API log (warnings/errors) ---
-logs in /tmp/tmp.25s59v9I3d
+logs in /tmp/tmp.77MoglmGov

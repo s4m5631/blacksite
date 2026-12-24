@@ -31,5 +31,6 @@ def get_db():
 
 
 def init_db() -> None:
-    from . import models  # noqa: F401  (register tables)
-    Base.metadata.create_all(engine)
+    """Create or upgrade the schema with Alembic migrations."""
+    from . import migrate, models  # noqa: F401  (register tables)
+    migrate.upgrade(engine)

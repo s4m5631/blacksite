@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.0] - 2026-12-22
+Stages 2-8: the intelligence, reconnaissance, vulnerability, lab, attack-path and reporting modules, plus migrations and hardening.
+
+### Added
+- **Scan engine** with simulation mode (default; sends nothing), enforcement of rate limit, timeout, scope and emergency stop *during* a scan, background execution, cancel, one scan per workspace, restart recovery
+- **Resolved-IP validation and connection pinning** (DNS-rebinding protection)
+- **Digital Intelligence**, **Infrastructure Recon**, **Vulnerability Intelligence** (40 rules with severity, confidence, risk, evidence, redaction), **Exploit Research Lab** (6 vulnerable/patched pairs), **Attack Path Intelligence** (Cytoscape), **PDF reporting**
+- Assets, services, findings (deduplicated, reopen on regression), evidence notes and PNG screenshots, identities/permissions/links with required basis
+- Sample dataset (clearly labelled), full CLI (`intel`, `recon`, `vulnerabilities`, `assets`, `attackpaths`, `lab`, `report`, `sample`, `scans`, `workspace set`)
+- **Alembic migrations** (a v0.1.0 database is adopted without data loss), health check of the schema revision
+- New UI pages for every module; Command Center now shows real assets, vulnerability statistics, risk distribution, recent operations and system health
+- 209 backend/CLI tests (205 on PostgreSQL) and 75 browser checks
+
+### Changed / fixed
+- `cryptography` pinned to patched releases; `assert` invariants replaced by exceptions; CSP allows blob images; explicit accessible names on dropdowns; version 0.2.0
+- Removed limitations of v0.1.0: DNS-rebinding, missing migrations, stored-but-unenforced safety settings
+
 ## [0.1.0] - 2026-12-18
 First release: **Stage 1, foundation and safety controls**. See `docs/KNOWN_LIMITATIONS.md` for what is not built.
 

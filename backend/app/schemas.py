@@ -54,6 +54,7 @@ class WorkspaceOut(Orm):
     simulation_mode: bool
     max_rps: float
     timeout_seconds: int
+    is_sample: bool = False
     created_at: datetime
 
 

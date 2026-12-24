@@ -4,7 +4,7 @@
 | Use | Needs |
 |---|---|
 | Docker deployment | Docker Engine 24+ with the Compose plugin |
-| Local development | Python 3.12, Node.js 22 (20.19+ works), optionally PostgreSQL 16 |
+| Local development | Python 3.12, Node.js 22 (20.19+ works), optionally PostgreSQL 16 (UTF-8) |
 
 ## Option A: Docker Compose (PostgreSQL)
 ```bash
@@ -18,7 +18,7 @@ front of the `web` service; BLACKSITE itself does not do TLS.
 
 Useful commands: `docker compose logs -f api`, `docker compose down` (keeps data), `docker compose down -v` (deletes the database).
 
-> Status: `docker compose config` validated and the image build steps were simulated outside Docker, but the images
+> Status: `docker compose config` validated and the build steps were simulated outside Docker, but the images
 > themselves have **not** been built or run by the author yet (see `docs/KNOWN_LIMITATIONS.md`). If the first build fails on your
 > machine, please open an issue with the log.
 
@@ -57,17 +57,22 @@ All settings are environment variables (or a `.env` file in the working director
 | `BLACKSITE_LOGIN_MAX_FAILURES` / `BLACKSITE_LOGIN_LOCKOUT_SECONDS` | `5` / `900` | Failed logins per client+username before a lockout |
 | `BLACKSITE_DEFAULT_MAX_RPS` / `BLACKSITE_DEFAULT_TIMEOUT_SECONDS` | `2.0` / `10` | Defaults copied into each new workspace |
 | `BLACKSITE_MIN_IPV4_PREFIX` | `24` | Broadest IPv4 CIDR allowed as a scope entry |
+| `BLACKSITE_SCAN_INLINE` | `false` | Run scans inside the request instead of a background thread (tests; not for normal use) |
+| `BLACKSITE_DNS_SERVER` | system resolver | `host` or `host:port` of the resolver used by Digital Intelligence and domain validation |
+| `BLACKSITE_CT_URL` | `https://crt.sh/` | Certificate-transparency endpoint (crt.sh JSON format). Only the domain name is sent |
+| `BLACKSITE_HTTP_MAX_BYTES` | `262144` | Response body cap for every HTTP request |
+| `BLACKSITE_MAX_SCAN_HOSTS` / `_PORTS` / `_CONNECTIONS` | `256` / `100` / `5000` | Hard limits for one reconnaissance scan |
 | `POSTGRES_PASSWORD` | (required in Compose) | Database password; letters and digits only (it is embedded in a URL) |
 
 ## Creating more operators
 Registration is closed after the first account. Add operators from the machine that hosts the database:
 `./blacksite user create alice` (prompts for a password), or temporarily set `BLACKSITE_ALLOW_REGISTRATION=true`.
-With Docker the CLI is not packaged in the images yet; use the temporary setting.
+With Docker the CLI is not packaged in the images; use the temporary setting.
 
 ## Backups and upgrades
 Back up the PostgreSQL volume (`docker compose exec db pg_dump -U blacksite blacksite > backup.sql`).
-v0.1.0 has no migration tool: the schema is created automatically but **not** upgraded in place, so read the
-changelog before upgrading to a later release.
+The schema is managed by Alembic and upgraded automatically at startup. A database created by v0.1.0 is detected, adopted and upgraded to v0.2.0
+without data loss (tested). Always back up before upgrading.
 
 ## Troubleshooting
 - *"BLACKSITE_SECRET_KEY ... too short"*: use `openssl rand -hex 32`.

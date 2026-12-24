@@ -63,3 +63,39 @@ def test_cli_operator_isolation(bs):
     bs("user", "create", "bob", "--password", "another-long-pw")
     bs("workspace", "create", "Private")
     assert "not found" in bs("target", "list", "1", "--as", "bob", code=1)
+
+
+def test_cli_modules_end_to_end(bs, tmp_path):
+    """Sample data, listings, lab comparison, report PDF, and a real (non-simulated) scan against a local server."""
+    from .fixtures import start_web
+    assert "Sample workspace 1" in bs("user", "create", "analyst", "--password", "correct-horse-1") + bs("sample", "load")
+    out = bs("vulnerabilities", "list", "1")
+    assert "Git repository" in out and "Sample-data workspace" in out
+    assert "Path 1 to db01.acme.example" in bs("attackpaths", "show", "1") and "svc-deploy" in bs("attackpaths", "show", "1")
+    assert "192.0.2.20" in bs("assets", "list", "1")
+    lab = bs("lab", "run", "1")
+    assert lab.count("as_expected") == 6 and "exploited" in lab and "blocked" in lab
+    assert "Refused" in bs("intel", "domain", "1", "acme.example", code=1)                         # sample workspaces cannot scan
+    pdf = tmp_path / "r.pdf"
+    assert "SAMPLE DATA" in bs("report", "generate", "1", "--title", "CLI report", "--out", str(pdf))
+    assert pdf.read_bytes().startswith(b"%PDF-") and "CLI report" in bs("report", "list", "1")
+
+    srv = start_web({"headers": {"Server": "nginx/1.18.0"}, "paths": {"/.git/HEAD": (200, "text/plain", "ref: refs/heads/main\n")}})
+    try:
+        bs("workspace", "create", "Live")
+        bs("target", "add", "2", "127.0.0.1", "--note", "my own local fixtures", "--i-am-authorised")
+        sim = bs("vulnerabilities", "scan", "2", srv.url + "/")                                      # default: simulation mode
+        assert "Simulation mode is ON" in sim and srv.hits == []
+        assert "simulation=OFF" in bs("workspace", "set", "2", "--simulation", "off", "--max-rps", "20", "--timeout", "3")
+        assert "must be" in bs("workspace", "set", "2", "--max-rps", "99", code=1)
+        live = bs("vulnerabilities", "scan", "2", srv.url + "/", "--checks", "headers,exposure")
+        assert "completed" in live and "findings_new" in live and srv.hits
+        listing = bs("vulnerabilities", "list", "2")
+        assert "Git repository" in listing and "Content-Security" in listing.replace("\n", " ").replace("  ", " ") or "Content" in listing
+        assert "completed" in bs("scans", "list", "2") and "simulation" in bs("scans", "list", "2")
+        assert "refused" not in bs("recon", "scan", "2", "127.0.0.1", "--ports", str(srv.port), "--no-discovery").lower()
+        assert "web_server" in bs("assets", "list", "2") or "127.0.0.1" in bs("assets", "list", "2")
+        bs("stop")
+        assert "Emergency stop" in bs("vulnerabilities", "scan", "2", srv.url + "/", code=1)
+    finally:
+        srv.close()

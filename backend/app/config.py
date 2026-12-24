@@ -37,6 +37,15 @@ class Settings(BaseSettings):
     default_max_rps: float = 2.0
     default_timeout_seconds: int = 10
     min_ipv4_prefix: int = 24              # refuse CIDR scopes broader than /24 (256 hosts)
+    # Scanning engine (stage 2+)
+    scan_inline: bool = False              # run scans in the request instead of a background thread (tests, CLI)
+    dns_server: str = ""                   # optional "host" or "host:port" resolver; empty = system resolver
+    ct_url: str = "https://crt.sh/"        # certificate-transparency search endpoint (public data, queried by domain name only)
+    http_max_bytes: int = 262144           # response body cap for every HTTP request
+    max_scan_hosts: int = 256
+    max_scan_ports: int = 100
+    max_scan_connections: int = 5000       # hard cap on connection attempts in one recon scan
+    user_agent: str = "BLACKSITE/0.2 (authorised security assessment)"
 
     @model_validator(mode="after")
     def _check_secret(self):

@@ -1,63 +1,203 @@
+<!--
+  BLACKSITE README
+  Visual identity: charcoal / deep teal / mint.
+  Keep claims aligned with docs/KNOWN_LIMITATIONS.md and the tested project state.
+-->
+
+<p align="center">
+  <img src="docs/assets/blacksite-banner.svg" alt="BLACKSITE — authorised security assessment platform" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/s4m5631/blacksite/releases"><img src="https://img.shields.io/github/v/release/s4m5631/blacksite?style=flat-square&color=00b887&label=release" alt="Latest release"></a>
+  <a href="https://github.com/s4m5631/blacksite/blob/main/LICENSE"><img src="https://img.shields.io/github/license/s4m5631/blacksite?style=flat-square&color=00b887" alt="MIT license"></a>
+  <a href="https://github.com/s4m5631/blacksite/stargazers"><img src="https://img.shields.io/github/stars/s4m5631/blacksite?style=flat-square&color=00b887" alt="GitHub stars"></a>
+  <a href="https://github.com/s4m5631/blacksite/issues"><img src="https://img.shields.io/github/issues/s4m5631/blacksite?style=flat-square&color=00b887" alt="Issues"></a>
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 18">
+  <img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript strict">
+</p>
+
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#capabilities">Capabilities</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#safety-model">Safety model</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#documentation">Documentation</a>
+</p>
+
+<p align="center">
+  <a href="https://readme-typing-svg.demolab.com"><img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=16&pause=1100&color=61E8C5&center=true&vCenter=true&width=720&lines=Scope-first+security+assessment.;Evidence-backed+findings+and+attack+paths.;Simulation+by+default.+Explicit+authorisation." alt="Scope-first security assessment; evidence-backed findings and attack paths; simulation by default"></a>
+</p>
+
 # BLACKSITE
 
-**An authorised cyber-intelligence and red-team research platform, built scope-first.**
+**An authorised cyber-intelligence and security assessment platform, built scope-first.**
 
-BLACKSITE gathers public intelligence, maps lab infrastructure, finds common web and TLS weaknesses, demonstrates them safely in an isolated lab, draws evidence-backed attack paths and writes professional PDF reports. Nothing can touch a system that has not been registered, confirmed as authorised and placed in the workspace scope, and every action is checked against the **emergency stop** and written to a **tamper-evident audit log**.
+BLACKSITE brings public-domain intelligence, lab infrastructure assessment, evidence-backed findings, a controlled research lab, attack-path visualisation and PDF reporting into one workspace.
 
-> **Use only on systems you own or have written permission to test.** BLACKSITE contains no covert, stealth, credential-theft, spyware or destructive features and never will. Scans start in **simulation mode**, which sends nothing.
+> [!IMPORTANT]
+> **Authorised use only.** Use BLACKSITE only on systems you own or have explicit written permission to assess. Scans start in simulation mode. Active checks are constrained by the application's scope and safety controls. Read [SECURITY.md](SECURITY.md) before use.
+
+## Overview
+
+BLACKSITE is designed around a simple principle: **scope before activity, evidence before conclusions**. Assessments are organised into workspaces; findings retain supporting evidence and remediation guidance; and the platform records operations in an audit log.
+
+The project includes a FastAPI backend, React interface and CLI that share the same application modules.
+
+## Capabilities
+
+| Area | What it provides |
+|---|---|
+| **Command Center** | Workspace overview, assessment activity, assets, findings, risk distribution and system health. |
+| **Digital Intelligence** | DNS records, SPF/DMARC/CAA/NS analysis, certificate-transparency names, reverse DNS, passive technology clues and TLS metadata. |
+| **Infrastructure Recon** | Host discovery and service identification using TCP connections within registered private/loopback ranges; asset categorisation and topology. |
+| **Vulnerability Intelligence** | Evidence-backed checks for security headers, cookies, CORS, HTTP methods, exposed files, directory listing and TLS configuration. |
+| **Guarded Nmap integration** | Optional service/version detection with a restricted safe-script selection and lab-range constraints. BLACKSITE does **not** perform CVE matching. |
+| **Exploit Research Lab** | A deliberately vulnerable local application and patched twin, using fake data, for controlled learning and comparison. |
+| **Attack Path Intelligence** | Cytoscape graph connecting assets, services, findings and identities; edges distinguish verified from potential relationships and retain evidence. |
+| **Reporting** | PDF reports with scope, methodology, assets, findings, evidence, remediation and attack-path context. Sample-data reports are watermarked. |
+| **CLI** | Typer-based command-line interface using the same application code as the API. |
 
 ## Screenshots
-Real results come from live scans of a local test server and the bundled lab; pages marked *sample* use the clearly labelled demo workspace (fictional hosts, not scan output).
 
-| | |
-|---|---|
-| ![Command Center](docs/screenshots/02-command-center.png) **Command Center** | ![Scope](docs/screenshots/04-scope-management.png) **Scope management** |
-| ![Intelligence](docs/screenshots/06-intelligence.png) **Digital Intelligence** *(sample)* | ![Recon](docs/screenshots/07-recon.png) **Infrastructure Recon** (live) |
-| ![Vulnerabilities](docs/screenshots/08-vulnerabilities.png) **Vulnerabilities with evidence** (live) | ![Lab](docs/screenshots/09-exploit-lab.png) **Exploit Lab** (live) |
-| ![Attack paths](docs/screenshots/10-attack-paths.png) **Attack paths** *(sample)* | ![Reports](docs/screenshots/11-reports.png) **PDF reports** *(sample)* |
-| ![Audit log](docs/screenshots/05-audit-log.png) **Audit log** | <img src="docs/screenshots/12-mobile-command-center.png" width="200" alt="Mobile"> **Responsive** |
+The screenshots below are from the repository. Items marked **sample** show the clearly labelled demo workspace; they are not represented as live scan output.
 
-More: [login](docs/screenshots/01-login.png) · [workspaces](docs/screenshots/03-workspaces.png)
+| Command Center | Scope management |
+|:--:|:--:|
+| ![Command Center](docs/screenshots/02-command-center.png) | ![Scope management](docs/screenshots/04-scope-management.png) |
 
-## Features
-| Module | What it does |
-|---|---|
-| **Command Center** | Assessments, discovered assets, vulnerability statistics, risk distribution, recent operations, activity timeline, system health, all read from the database. |
-| **Digital Intelligence** | DNS records, SPF/DMARC/CAA/NS analysis, certificate-transparency names, reverse DNS, passive technology fingerprinting, TLS certificate and protocol metadata, stored as structured reports. |
-| **Infrastructure Recon** | Host discovery and service identification with plain TCP connects inside registered private/loopback ranges, asset categorisation, criticality, topology graph, scan history. |
-| **Vulnerability Intelligence** | Security headers, cookies, CORS, HTTP methods, exposed files (`.git`, `.env`, phpinfo...), directory listing, TLS (expiry, trust, key and signature strength, legacy protocols) and, for lab targets only, benign input-validation checks. Every finding has severity, confidence, risk score, remediation and stored evidence (secrets redacted). |
-| **Nmap integration** | Service and version detection with Nmap, restricted to **safe scripts only** (`banner`, `http-title`, `http-methods`, `ssl-cert`, `sslv2`, `ssh-hostkey`...), TCP connects only (`-sT -Pn`), lab ranges only. Found services, versions and findings (cleartext Telnet/FTP, SSLv2, risky methods, identified versions) are stored with the Nmap output as evidence. Nmap is killed when the emergency stop is engaged or the scope changes. BLACKSITE does **not** match CVEs. |
-| **Exploit Research Lab** | A deliberately vulnerable app (XSS, SQL injection, path traversal, IDOR, open redirect, weak cookies) with a patched twin, on `127.0.0.1` only with fake data. One-click, reproducible proof of concept comparisons, explanations and reset. |
-| **Attack Path Intelligence** | Interactive Cytoscape graph of assets, services, findings and identities. Edges are *verified* or *potential* and each carries its evidence; paths are ranked by a documented risk formula. An exposed port alone is never called a path. |
-| **Reporting** | PDF with executive summary, scope and methodology, assessment history, assets, technical findings with evidence and screenshots, remediation, attack paths. Sample-data reports are watermarked. |
-| **CLI** | `blacksite` commands for every module, running the same code as the API. |
+| Digital Intelligence · sample | Infrastructure Recon · live local test |
+|:--:|:--:|
+| ![Digital Intelligence](docs/screenshots/06-intelligence.png) | ![Infrastructure Recon](docs/screenshots/07-recon.png) |
 
-### Safety model (enforced in code, tested)
-- **Scope-first:** targets need an authorisation note and explicit confirmation; wildcards, huge ranges, multicast/link-local/metadata addresses are refused; ambiguous URLs (`http://evil.com\@host`) fail closed.
-- **Runtime checks before every request:** emergency stop, scope (re-read each time, so removing a target stops a running scan) and the workspace rate limit; the timeout applies to every connection.
-- **DNS-rebinding protection:** a domain that resolves to a private/loopback address is refused unless that exact address is registered, and the connection is pinned to the validated address.
-- **Simulation mode (default):** shows a plan, sends no traffic, stores nothing.
-- **Active probing limits:** port scanning, Nmap and input testing only in private/loopback ranges; no raw packets, no exploitation, no brute force. Nmap's `vuln`, `exploit`, `intrusive`, `brute`, `dos` and `auth` script categories cannot be selected.
-- **Audit log:** hash-chained and safe under concurrent writers; one scan per workspace at a time.
+| Vulnerability findings · live local test | Exploit Research Lab · local |
+|:--:|:--:|
+| ![Vulnerability findings](docs/screenshots/08-vulnerabilities.png) | ![Exploit Research Lab](docs/screenshots/09-exploit-lab.png) |
+
+| Attack paths · sample | PDF reports · sample |
+|:--:|:--:|
+| ![Attack paths](docs/screenshots/10-attack-paths.png) | ![PDF reports](docs/screenshots/11-reports.png) |
+
+| Audit log | Responsive mobile interface |
+|:--:|:--:|
+| ![Audit log](docs/screenshots/05-audit-log.png) | ![Mobile command center](docs/screenshots/12-mobile-command-center.png) |
+
+More screenshots: [Login](docs/screenshots/01-login.png) · [Workspaces](docs/screenshots/03-workspaces.png).
+
+## Safety model
+
+Safety is part of the application design, not a usage footnote.
+
+- **Scope-first workflow:** targets require an authorisation note and explicit confirmation.
+- **Simulation by default:** simulation mode previews a plan without sending traffic or storing scan results.
+- **Runtime scope checks:** scope, emergency-stop state and workspace rate limits are checked during operations.
+- **Connection safeguards:** DNS resolution is validated and connections are pinned to the validated address.
+- **Constrained active checks:** port scanning, Nmap and input testing are restricted to private/loopback lab ranges.
+- **Restricted Nmap scripts:** intrusive, exploit, brute-force, denial-of-service and related script categories are not selectable.
+- **Auditability:** operations are recorded in a hash-chained audit log.
+
+No tool can guarantee safety in every environment. Review the code, configure the workspace carefully and use isolated systems you are authorised to test.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    U[Operator] --> UI[React 18 + TypeScript]
+    U --> CLI[Typer CLI]
+    UI --> API[FastAPI]
+    CLI --> CORE[Shared application modules]
+    API --> CORE
+    CORE --> SCOPE[Scope and runtime safety checks]
+    CORE --> MOD[Assessment modules]
+    MOD --> DB[(PostgreSQL 16 / SQLite dev)]
+    MOD --> EVID[Evidence and findings]
+    EVID --> AUDIT[Hash-chained audit log]
+    EVID --> REPORT[PDF reporting]
+    MOD --> LAB[Local research lab]
+```
 
 ## Quick start
-```bash
-./scripts/setup-env.sh            # random secrets into .env
-docker compose up --build -d      # PostgreSQL + API + web
-# open http://localhost:8080, create the first operator, then Workspaces -> "Load sample data"
-```
-Local development, PostgreSQL without Docker and every setting: **[docs/INSTALL.md](docs/INSTALL.md)**. Walkthrough of a first assessment: **[docs/USAGE.md](docs/USAGE.md)**.
 
-> **Honest status.** Tested: 223 backend/CLI tests (SQLite) and 219 on PostgreSQL 16, 76 real-browser checks, with real local HTTP/HTTPS/DNS/CT servers and the real `nmap` binary. **Not tested:** the Docker images were never built here (Docker Hub was unreachable); live internet DNS and crt.sh were not queried; Firefox and Safari. See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
+The quickest supported path uses Docker Compose:
+
+```bash
+./scripts/setup-env.sh
+docker compose up --build -d
+```
+
+Then open **http://localhost:8080**, create the first operator account and use **Workspaces → Load sample data** to explore the interface.
+
+For local development, PostgreSQL setup, configuration and troubleshooting, follow the complete [Installation guide](docs/INSTALL.md). For a guided first assessment, see [Usage](docs/USAGE.md).
+
+## Verification and known limitations
+
+The project documentation records the current test evidence:
+
+- 223 backend/CLI tests on SQLite.
+- 219 backend tests on PostgreSQL 16.
+- 76 browser checks.
+- Tests use local HTTP/HTTPS/DNS/certificate-transparency test services and the real Nmap binary where applicable.
+
+**Known limitations:** Docker images were not built in the reported environment; live internet DNS and crt.sh were not queried; Firefox and Safari were not tested. See [Known limitations](docs/KNOWN_LIMITATIONS.md) and [Testing](docs/TESTING.md) for details. These figures describe the documented test run, not a guarantee of defect-free operation.
 
 ## Technology
-Python 3.12 · Nmap (optional, external) · FastAPI · SQLAlchemy 2 + Alembic · PostgreSQL 16 (SQLite for development) · dnspython · cryptography · ReportLab · bcrypt + PyJWT · Typer + Rich · React 18 · TypeScript (strict) · Tailwind CSS · Cytoscape.js · Vite · pytest · Playwright · Docker Compose · nginx.
+
+<p>
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/FastAPI-API-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React">
+  <img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose">
+</p>
+
+Python 3.12 · FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL 16 (SQLite for development) · dnspython · cryptography · ReportLab · bcrypt · PyJWT · Typer · Rich · React 18 · TypeScript · Tailwind CSS · Cytoscape.js · Vite · pytest · Playwright · Docker Compose · nginx.
 
 ## Documentation
-[Install](docs/INSTALL.md) · [Usage](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
 
-## Layout
+| Guide | Description |
+|---|---|
+| [Installation](docs/INSTALL.md) | Setup, dependencies, configuration and local development. |
+| [Usage](docs/USAGE.md) | Walkthrough of a first assessment. |
+| [Architecture](docs/ARCHITECTURE.md) | Components, modules and data flow. |
+| [Testing](docs/TESTING.md) | Test suites and verification notes. |
+| [Known limitations](docs/KNOWN_LIMITATIONS.md) | Explicitly documented gaps and unverified areas. |
+| [Security policy](SECURITY.md) | Responsible use and security reporting. |
+| [Contributing](CONTRIBUTING.md) | Contribution workflow. |
+| [Changelog](CHANGELOG.md) | Project history. |
+| [MIT License](LICENSE) | License terms. |
+
+## Repository layout
+
+```text
+backend/    FastAPI application, modules, migrations and tests
+frontend/   React interface, styles and nginx configuration
+cli/        Typer command-line interface
+docs/       Guides, architecture notes and screenshots
+tools/      Browser end-to-end and screenshot harness
+scripts/    Setup and project utility scripts
 ```
-backend/  FastAPI app (app/), modules (app/modules), migrations (app/migrations), tests/     frontend/  React UI, nginx config
-cli/      Typer CLI wrapper        docs/  guides and screenshots        tools/  browser end-to-end + screenshot harness
-```
+
+## Releases
+
+Current repository version: **v0.3.0**.
+
+- [v0.3.0 — guarded Nmap integration](https://github.com/s4m5631/blacksite/releases/tag/v0.3.0)
+- [v0.2.0](https://github.com/s4m5631/blacksite/releases/tag/v0.2.0)
+- [v0.1.0](https://github.com/s4m5631/blacksite/releases/tag/v0.1.0)
+
+## Contributing
+
+Issues, bug reports and focused improvements are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and follow the responsible-use requirements in [SECURITY.md](SECURITY.md).
+
+---
+
+<p align="center">
+  <strong>BLACKSITE</strong><br>
+  <sub>Scope first. Evidence always. Authorised use only.</sub><br><br>
+  <a href="https://github.com/s4m5631/blacksite/releases">Releases</a> ·
+  <a href="https://github.com/s4m5631/blacksite/issues">Issues</a> ·
+  <a href="https://github.com/s4m5631/blacksite/blob/main/LICENSE">MIT License</a>
+</p>

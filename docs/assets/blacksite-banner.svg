@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="t d">
+<title id="t">BLACKSITE — authorised security assessment platform</title>
+<desc id="d">Dark technical banner with mint-green grid, shield emblem, BLACKSITE wordmark and scope-first security assessment tagline.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#050b0e"/><stop offset="1" stop-color="#0b1b1d"/></linearGradient>
+ <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a1ffe8"/><stop offset="1" stop-color="#00b887"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1b5149" stroke-opacity=".28" stroke-width="1"/></pattern>
+ <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1200" height="360" rx="24" fill="url(#bg)"/><rect width="1200" height="360" rx="24" fill="url(#grid)"/>
+<path d="M0 285H1200" stroke="#1a554a" stroke-opacity=".6"/>
+<circle cx="1030" cy="110" r="180" fill="#00c996" opacity=".045"/><circle cx="1030" cy="110" r="125" fill="none" stroke="#36d9b2" stroke-opacity=".16"/>
+<g transform="translate(72 70)">
+ <path d="M0 0h105c38 0 61 22 61 56 0 22-11 39-31 48 27 8 41 27 41 55 0 39-29 62-76 62H0z" fill="#071517" stroke="url(#mint)" stroke-width="5" stroke-linejoin="round" filter="url(#glow)"/>
+ <path d="M36 38h53c18 0 28 8 28 23S107 84 89 84H36zm0 83h59c20 0 31 8 31 24s-11 25-31 25H36z" fill="none" stroke="#baffec" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M-24 104h24m166-55h32m-32 116h32" stroke="#5cf5d0" stroke-width="4" stroke-linecap="round"/><circle cx="-25" cy="104" r="5" fill="#5cf5d0"/>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+ <text x="330" y="150" font-size="76" font-weight="800" letter-spacing="8" fill="#eafff8">BLACKSITE</text>
+ <text x="335" y="198" font-size="19" letter-spacing="4" fill="#61e8c5">AUTHORISED SECURITY ASSESSMENT PLATFORM</text>
+ <text x="337" y="253" font-size="16" letter-spacing="2" fill="#8eaaa4">SCOPE-FIRST  /  EVIDENCE-DRIVEN  /  SAFETY-ENFORCED</text>
+ <text x="1090" y="320" text-anchor="end" font-size="12" letter-spacing="2" fill="#4f8278">OPEN SOURCE • v0.3.0</text>
+</g>
+<path d="M335 220h505" stroke="#1d5b50" stroke-width="2"/><path d="M335 220h125" stroke="#56eac4" stroke-width="2"/>
+</svg>

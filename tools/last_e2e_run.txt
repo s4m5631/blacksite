@@ -1,0 +1,49 @@
+{"status":"ok"}
+PASS nginx sends CSP with frame-ancestors none
+PASS nginx sends nosniff/XFO/referrer headers
+PASS nginx hides version
+PASS SPA fallback serves index for unknown path
+PASS API reachable through proxy
+PASS API responses are no-store
+PASS login page renders
+PASS keyboard focus is visibly outlined
+PASS short password is blocked client-side
+PASS first operator can register and lands on Command Center
+PASS empty dashboard shows guidance, not fake data
+PASS workspace created; simulation mode defaults on
+PASS safety settings persist
+PASS session survives reload
+PASS workspace selection shared across pages
+PASS target refused without confirmation
+PASS overly broad CIDR refused
+PASS valid CIDR registered and listed
+PASS scope check 'http://192.168.56.20:3000/login' -> In scope
+PASS scope check '8.8.8.8' -> Out of scope
+PASS scope check 'http://evil.com\\@192.168.56.20' -> Out of scope
+PASS scope check 'sub.dvwa.lab.example' -> In scope
+PASS scope check 'dvwa.lab.example.evil.net' -> Out of scope
+PASS target removal works
+PASS emergency stop engages and persists across reload
+PASS emergency stop releases (with confirmation dialog)
+PASS audit log lists registered target and denied attempts
+PASS dashboard chain status shows intact
+PASS API timestamps are real UTC (newest event is seconds old, not hours)
+PASS XSS payloads are shown as text and never executed
+PASS mobile: emergency stop is visible and inside the viewport
+PASS mobile: all four navigation items exist
+PASS mobile 390px: Command Center has no horizontal page scroll
+PASS mobile 390px: Workspaces has no horizontal page scroll
+PASS mobile 390px: Scope has no horizontal page scroll
+PASS mobile 390px: Audit Log has no horizontal page scroll
+PASS sign out returns to login
+PASS invalid stored token is discarded and user returns to login
+PASS registration is closed after first operator (UI)
+PASS registration is closed (API 403)
+PASS wrong password shows a clear error
+PASS login lockout message shown after repeated failures
+PASS a different username is not locked out; original operator can log back in
+PASS no JS errors, CSP violations or failed requests in the browser
+
+44/44 browser checks passed
+--- API log (warnings/errors) ---
+logs in /tmp/tmp.25s59v9I3d

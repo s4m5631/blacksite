@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; }
+body { @apply bg-ink text-text font-mono text-[13px] antialiased; }
+:focus-visible { outline: 2px solid #8fb56a; outline-offset: 2px; }
+@layer components {
+  .panel { @apply bg-panel border border-line rounded-sm; }
+  .panel-title { @apply px-3 py-2 border-b border-line text-mute text-xs; }
+  .btn { @apply px-3 py-1.5 border border-line bg-raised text-text hover:border-mil rounded-sm transition-colors disabled:opacity-40; }
+  .btn-primary { @apply px-3 py-1.5 bg-mil text-ink font-bold hover:bg-milbright rounded-sm disabled:opacity-40; }
+  .input { @apply w-full bg-ink border border-line px-2 py-1.5 rounded-sm text-text placeholder:text-mute focus:border-mil; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

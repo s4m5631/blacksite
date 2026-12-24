@@ -1,0 +1,34 @@
+# secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# databases and runtime data
+*.db
+*.sqlite
+*.sqlite3
+.blacksite/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Node / frontend build output
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log

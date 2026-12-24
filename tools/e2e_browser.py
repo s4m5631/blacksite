@@ -1,0 +1,193 @@
+"""End-to-end browser test of the real stack (Chromium via Playwright). Exits non-zero if any check fails."""
+import json
+import sys
+import time
+
+from playwright.sync_api import expect, sync_playwright
+
+BASE = "http://127.0.0.1:8080"
+RESULTS: list[tuple[str, bool, str]] = []
+
+
+def check(name, ok, detail=""):
+    RESULTS.append((name, bool(ok), detail))
+    print(("PASS " if ok else "FAIL ") + name + (f"  [{detail}]" if detail and not ok else ""))
+
+
+def main():
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        page = ctx.new_page()
+        problems, dialogs = [], []
+        page.on("console", lambda m: m.type == "error" and problems.append(("console", m.text)))
+        page.on("pageerror", lambda e: problems.append(("pageerror", str(e))))
+        page.on("requestfailed", lambda r: problems.append(("requestfailed", r.url)))
+        page.on("dialog", lambda d: (dialogs.append(d.message), d.accept()))
+
+        # --- security headers on the web tier
+        r = ctx.request.get(BASE + "/")
+        h = {k.lower(): v for k, v in r.headers.items()}
+        check("nginx sends CSP with frame-ancestors none", "frame-ancestors 'none'" in h.get("content-security-policy", ""))
+        check("nginx sends nosniff/XFO/referrer headers", h.get("x-content-type-options") == "nosniff" and h.get("x-frame-options") == "DENY" and h.get("referrer-policy") == "no-referrer")
+        check("nginx hides version", "nginx/" not in h.get("server", ""))
+        check("SPA fallback serves index for unknown path", ctx.request.get(BASE + "/some/deep/link").status == 200)
+        check("API reachable through proxy", ctx.request.get(BASE + "/api/health").json() == {"status": "ok"})
+        check("API responses are no-store", ctx.request.get(BASE + "/api/health").headers.get("cache-control") == "no-store")
+
+        # --- first run: create operator
+        page.goto(BASE)
+        expect(page.get_by_role("button", name="Sign in")).to_be_visible()
+        check("login page renders", True)
+        page.keyboard.press("Tab")
+        outline = page.evaluate("getComputedStyle(document.activeElement).outlineStyle")
+        check("keyboard focus is visibly outlined", outline not in ("none", ""), outline)
+        page.get_by_role("button", name="Create an operator account").click()
+        page.get_by_label("Username").fill("analyst")
+        page.get_by_label("Password").fill("short")
+        page.get_by_role("button", name="Create operator and sign in").click()
+        check("short password is blocked client-side", page.get_by_role("heading", name="Command Center").count() == 0)
+        page.get_by_label("Password").fill("correct-horse-1")
+        page.get_by_role("button", name="Create operator and sign in").click()
+        expect(page.get_by_role("heading", name="Command Center")).to_be_visible()
+        check("first operator can register and lands on Command Center", True)
+        check("empty dashboard shows guidance, not fake data", page.get_by_text("No activity yet").is_visible() and page.get_by_text("Not built yet").first.is_visible())
+
+        # --- workspaces
+        page.get_by_role("button", name="Workspaces", exact=True).click()
+        page.get_by_label("Workspace name").fill("Home Lab")
+        page.get_by_label("Description").fill("Own VirtualBox host-only network")
+        page.get_by_role("button", name="Create workspace").click()
+        expect(page.get_by_text('Workspace "Home Lab" created in simulation mode.')).to_be_visible()
+        check("workspace created; simulation mode defaults on", page.get_by_label("Simulation mode").is_checked())
+        page.get_by_label("Simulation mode").uncheck()
+        expect(page.get_by_text("Workspace updated.")).to_be_visible()
+        page.get_by_label("Simulation mode").check()
+        rps = page.get_by_label("Max requests/s"); rps.fill("5"); rps.blur()
+        expect(page.get_by_text("Workspace updated.")).to_be_visible()
+        check("safety settings persist", True)
+        page.reload()
+        expect(page.get_by_role("heading", name="Command Center")).to_be_visible()
+        check("session survives reload", True)
+
+        # --- scope
+        page.get_by_role("button", name="Scope", exact=True).click()
+        expect(page.get_by_label("Workspace")).to_have_value(__import__("re").compile(r".+"))
+        check("workspace selection shared across pages", True)
+        page.get_by_label("Target", exact=True).fill("192.168.56.0/24")
+        page.get_by_label("Authorisation note").fill("My own VirtualBox lab network")
+        page.get_by_role("button", name="Register target").click()
+        expect(page.get_by_text("You must confirm you are authorised")).to_be_visible()
+        check("target refused without confirmation", True)
+        page.get_by_label("Target", exact=True).fill("10.0.0.0/8")
+        page.get_by_role("checkbox").check()
+        page.get_by_role("button", name="Register target").click()
+        expect(page.get_by_text("CIDR too broad")).to_be_visible()
+        check("overly broad CIDR refused", True)
+        page.get_by_label("Target", exact=True).fill("192.168.56.0/24")
+        page.get_by_role("button", name="Register target").click()
+        expect(page.get_by_text("Registered cidr 192.168.56.0/24.")).to_be_visible()
+        check("valid CIDR registered and listed", page.get_by_role("cell", name="192.168.56.0/24", exact=True).is_visible())
+        page.get_by_label("Target", exact=True).fill("dvwa.lab.example")
+        page.get_by_label("Authorisation note").fill("Course lab VM that I run myself")
+        page.get_by_role("checkbox").check()
+        page.get_by_role("button", name="Register target").click()
+        expect(page.get_by_text("Registered domain dvwa.lab.example.")).to_be_visible()
+        for cand, expected in [("http://192.168.56.20:3000/login", "In scope"), ("8.8.8.8", "Out of scope"),
+                               ("http://evil.com\\@192.168.56.20", "Out of scope"), ("sub.dvwa.lab.example", "In scope"),
+                               ("dvwa.lab.example.evil.net", "Out of scope")]:
+            page.get_by_label("Candidate to check").fill(cand)
+            page.get_by_role("button", name="Check").click()
+            expect(page.get_by_role("status").filter(has_text=expected)).to_be_visible()
+            check(f"scope check {cand!r} -> {expected}", True)
+        page.get_by_role("button", name="Remove dvwa.lab.example").click()
+        expect(page.get_by_text("Removed dvwa.lab.example.")).to_be_visible()
+        check("target removal works", page.get_by_role("cell", name="dvwa.lab.example", exact=True).count() == 0)
+
+        # --- emergency stop
+        page.get_by_role("button", name="Emergency stop").click()
+        expect(page.get_by_role("alert").filter(has_text="Emergency stop is engaged")).to_be_visible()
+        page.reload()
+        expect(page.get_by_role("alert").filter(has_text="Emergency stop is engaged")).to_be_visible()
+        check("emergency stop engages and persists across reload", True)
+        page.get_by_role("button", name="STOPPED — release").click()
+        expect(page.get_by_role("alert").filter(has_text="Emergency stop is engaged")).to_have_count(0)
+        check("emergency stop releases (with confirmation dialog)", any("Release the emergency stop" in d for d in dialogs))
+
+        # --- audit + dashboard + timestamps
+        page.get_by_role("button", name="Audit Log").click()
+        expect(page.get_by_role("cell", name="target.registered").first).to_be_visible()
+        check("audit log lists registered target and denied attempts",
+              page.get_by_role("cell", name="denied").count() >= 2 and page.get_by_role("cell", name="scope.checked").count() >= 4)
+        page.get_by_role("button", name="Command Center").click()
+        expect(page.get_by_role("heading", name="Activity timeline")).to_be_visible()
+        check("dashboard chain status shows intact", page.get_by_text("intact").first.is_visible())
+        data = page.evaluate("""async () => (await (await fetch('/api/dashboard', {headers: {Authorization: 'Bearer ' + sessionStorage.bs_token}})).json())""")
+        newest = data["recent_activity"][0]["time"]
+        skew = abs(page.evaluate("(t) => Date.now() - Date.parse(t)", newest)) / 1000
+        check("API timestamps are real UTC (newest event is seconds old, not hours)", newest.endswith(("Z", "+00:00")) and skew < 300, f"{newest} skew={skew:.0f}s")
+
+        # --- XSS: hostile text must render as text
+        page.get_by_role("button", name="Workspaces", exact=True).click()
+        page.get_by_label("Workspace name").fill('<img src=x onerror="window.__xss=1">')
+        page.get_by_label("Description").fill("<script>window.__xss=2</script>")
+        page.get_by_role("button", name="Create workspace").click()
+        page.wait_for_timeout(500)
+        check("XSS payloads are shown as text and never executed",
+              page.evaluate("window.__xss === undefined") and page.get_by_text('<img src=x onerror="window.__xss=1">').first.is_visible())
+
+        # --- responsive layout (phone)
+        m = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
+        mp = m.new_page()
+        mp.goto(BASE)
+        mp.get_by_label("Username").fill("analyst"); mp.get_by_label("Password").fill("correct-horse-1")
+        mp.get_by_role("button", name="Sign in").click()
+        expect(mp.get_by_role("heading", name="Command Center")).to_be_visible()
+        box = mp.get_by_role("button", name="Emergency stop").bounding_box()
+        check("mobile: emergency stop is visible and inside the viewport", box is not None and box["x"] >= 0 and box["x"] + box["width"] <= 390, str(box))
+        check("mobile: all four navigation items exist", mp.get_by_label("Main").get_by_role("button").count() == 4)
+        for nav, heading in [("Command Center", "Command Center"), ("Workspaces", "Workspaces"), ("Scope", "Scope Management"), ("Audit Log", "Audit Log")]:
+            mp.get_by_role("button", name=nav, exact=True).click()
+            expect(mp.get_by_role("heading", name=heading, exact=True)).to_be_visible()
+            overflow = mp.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+            check(f"mobile 390px: {nav} has no horizontal page scroll", overflow <= 1, f"overflow={overflow}px")
+        m.close()
+
+        # --- sign out / bad token / lockout / closed registration
+        page.get_by_role("button", name="Sign out").click()
+        expect(page.get_by_role("button", name="Sign in")).to_be_visible()
+        check("sign out returns to login", True)
+        page.evaluate("sessionStorage.setItem('bs_token', 'garbage')")
+        page.reload()
+        expect(page.get_by_role("button", name="Sign in")).to_be_visible(timeout=8000)
+        check("invalid stored token is discarded and user returns to login", page.evaluate("sessionStorage.getItem('bs_token')") is None)
+        check("registration is closed after first operator (UI)", page.get_by_text("Account creation is closed").is_visible()
+              and page.get_by_role("button", name="Create an operator account").count() == 0)
+        check("registration is closed (API 403)", ctx.request.post(BASE + "/api/auth/register", data={"username": "intruder1", "password": "long-enough-pw"}).status == 403)
+        page.get_by_label("Username").fill("analyst"); page.get_by_label("Password").fill("wrong-password")
+        page.get_by_role("button", name="Sign in").click()
+        expect(page.get_by_text("Incorrect username or password")).to_be_visible()
+        check("wrong password shows a clear error", True)
+        for _ in range(6):   # 5 failures are allowed; the 6th attempt is refused
+            page.get_by_label("Username").fill("ghost"); page.get_by_label("Password").fill("nope-nope-nope")
+            page.get_by_role("button", name="Sign in").click(); page.wait_for_timeout(250)
+        expect(page.get_by_text("Too many failed logins")).to_be_visible()
+        check("login lockout message shown after repeated failures", True)
+        page.get_by_label("Username").fill("analyst"); page.get_by_label("Password").fill("correct-horse-1")
+        page.get_by_role("button", name="Sign in").click()
+        expect(page.get_by_role("heading", name="Command Center")).to_be_visible()
+        check("a different username is not locked out; original operator can log back in", True)
+
+        # --- unexpected browser errors
+        ignorable = lambda k, t: ("401" in t or "403" in t or "422" in t or "429" in t) and k == "console"
+        real = [x for x in problems if not ignorable(*x)]
+        check("no JS errors, CSP violations or failed requests in the browser", not real, json.dumps(real)[:400])
+        browser.close()
+
+    failed = [r for r in RESULTS if not r[1]]
+    print(f"\n{len(RESULTS) - len(failed)}/{len(RESULTS)} browser checks passed")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

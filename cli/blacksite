@@ -1,0 +1,3 @@
+#!/usr/bin/env python3
+from blacksite_cli.main import app
+app()

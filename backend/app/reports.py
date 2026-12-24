@@ -7,7 +7,8 @@ import hashlib
 import io
 from collections import Counter
 from datetime import timezone
-from xml.sax.saxutils import escape  # nosec B406 - used only to escape text for ReportLab, never to parse XML
+# escape() only escapes text for ReportLab markup; no XML is ever parsed here
+from xml.sax.saxutils import escape  # nosec B406
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
@@ -24,7 +25,7 @@ from .rules import SEVERITY_ORDER
 
 SEV_COLOR = {"critical": "#8b0000", "high": "#c0392b", "medium": "#d98e04", "low": "#2e7d32", "info": "#546e7a"}
 GREEN, DARK = colors.HexColor("#3f5a2e"), colors.HexColor("#14180f")
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 
 def _t(text) -> str:

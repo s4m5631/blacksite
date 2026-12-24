@@ -26,6 +26,7 @@ More: [login](docs/screenshots/01-login.png) · [workspaces](docs/screenshots/03
 | **Digital Intelligence** | DNS records, SPF/DMARC/CAA/NS analysis, certificate-transparency names, reverse DNS, passive technology fingerprinting, TLS certificate and protocol metadata, stored as structured reports. |
 | **Infrastructure Recon** | Host discovery and service identification with plain TCP connects inside registered private/loopback ranges, asset categorisation, criticality, topology graph, scan history. |
 | **Vulnerability Intelligence** | Security headers, cookies, CORS, HTTP methods, exposed files (`.git`, `.env`, phpinfo...), directory listing, TLS (expiry, trust, key and signature strength, legacy protocols) and, for lab targets only, benign input-validation checks. Every finding has severity, confidence, risk score, remediation and stored evidence (secrets redacted). |
+| **Nmap integration** | Service and version detection with Nmap, restricted to **safe scripts only** (`banner`, `http-title`, `http-methods`, `ssl-cert`, `sslv2`, `ssh-hostkey`...), TCP connects only (`-sT -Pn`), lab ranges only. Found services, versions and findings (cleartext Telnet/FTP, SSLv2, risky methods, identified versions) are stored with the Nmap output as evidence. Nmap is killed when the emergency stop is engaged or the scope changes. BLACKSITE does **not** match CVEs. |
 | **Exploit Research Lab** | A deliberately vulnerable app (XSS, SQL injection, path traversal, IDOR, open redirect, weak cookies) with a patched twin, on `127.0.0.1` only with fake data. One-click, reproducible proof of concept comparisons, explanations and reset. |
 | **Attack Path Intelligence** | Interactive Cytoscape graph of assets, services, findings and identities. Edges are *verified* or *potential* and each carries its evidence; paths are ranked by a documented risk formula. An exposed port alone is never called a path. |
 | **Reporting** | PDF with executive summary, scope and methodology, assessment history, assets, technical findings with evidence and screenshots, remediation, attack paths. Sample-data reports are watermarked. |
@@ -36,7 +37,7 @@ More: [login](docs/screenshots/01-login.png) · [workspaces](docs/screenshots/03
 - **Runtime checks before every request:** emergency stop, scope (re-read each time, so removing a target stops a running scan) and the workspace rate limit; the timeout applies to every connection.
 - **DNS-rebinding protection:** a domain that resolves to a private/loopback address is refused unless that exact address is registered, and the connection is pinned to the validated address.
 - **Simulation mode (default):** shows a plan, sends no traffic, stores nothing.
-- **Active probing limits:** port scanning and input testing only in private/loopback ranges; no raw packets, no exploitation, no brute force.
+- **Active probing limits:** port scanning, Nmap and input testing only in private/loopback ranges; no raw packets, no exploitation, no brute force. Nmap's `vuln`, `exploit`, `intrusive`, `brute`, `dos` and `auth` script categories cannot be selected.
 - **Audit log:** hash-chained and safe under concurrent writers; one scan per workspace at a time.
 
 ## Quick start
@@ -47,10 +48,10 @@ docker compose up --build -d      # PostgreSQL + API + web
 ```
 Local development, PostgreSQL without Docker and every setting: **[docs/INSTALL.md](docs/INSTALL.md)**. Walkthrough of a first assessment: **[docs/USAGE.md](docs/USAGE.md)**.
 
-> **Honest status.** Tested: 209 backend/CLI tests (SQLite) and 205 on PostgreSQL 16, 75 real-browser checks, with real local HTTP/HTTPS/DNS/CT servers. **Not tested:** the Docker images were never built here (Docker Hub was unreachable); live internet DNS and crt.sh were not queried; Firefox and Safari. See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
+> **Honest status.** Tested: 223 backend/CLI tests (SQLite) and 219 on PostgreSQL 16, 76 real-browser checks, with real local HTTP/HTTPS/DNS/CT servers and the real `nmap` binary. **Not tested:** the Docker images were never built here (Docker Hub was unreachable); live internet DNS and crt.sh were not queried; Firefox and Safari. See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
 ## Technology
-Python 3.12 · FastAPI · SQLAlchemy 2 + Alembic · PostgreSQL 16 (SQLite for development) · dnspython · cryptography · ReportLab · bcrypt + PyJWT · Typer + Rich · React 18 · TypeScript (strict) · Tailwind CSS · Cytoscape.js · Vite · pytest · Playwright · Docker Compose · nginx.
+Python 3.12 · Nmap (optional, external) · FastAPI · SQLAlchemy 2 + Alembic · PostgreSQL 16 (SQLite for development) · dnspython · cryptography · ReportLab · bcrypt + PyJWT · Typer + Rich · React 18 · TypeScript (strict) · Tailwind CSS · Cytoscape.js · Vite · pytest · Playwright · Docker Compose · nginx.
 
 ## Documentation
 [Install](docs/INSTALL.md) · [Usage](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)

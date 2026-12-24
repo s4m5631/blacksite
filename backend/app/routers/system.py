@@ -41,3 +41,10 @@ def health(db: Session = Depends(get_db)):
     except Exception:
         raise HTTPException(503, "database unavailable")
     return {"status": "ok"}
+
+
+@router.get("/capabilities")
+def capabilities(user: User = Depends(current_user)):
+    """Optional external tools the scan engine can use (shown in the UI so it can explain what is missing)."""
+    from ..modules import nmapscan
+    return {"nmap": nmapscan.capabilities()}

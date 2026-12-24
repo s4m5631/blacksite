@@ -4,7 +4,7 @@
 | Use | Needs |
 |---|---|
 | Docker deployment | Docker Engine 24+ with the Compose plugin |
-| Local development | Python 3.12, Node.js 22 (20.19+ works), optionally PostgreSQL 16 (UTF-8) |
+| Local development | Python 3.12, Node.js 22 (20.19+ works), optionally PostgreSQL 16 (UTF-8) and **Nmap** (`brew install nmap` / `sudo apt install nmap`) for the Nmap scan; without it every other module works and the Nmap panel says it is not installed |
 
 ## Option A: Docker Compose (PostgreSQL)
 ```bash
@@ -61,6 +61,8 @@ All settings are environment variables (or a `.env` file in the working director
 | `BLACKSITE_DNS_SERVER` | system resolver | `host` or `host:port` of the resolver used by Digital Intelligence and domain validation |
 | `BLACKSITE_CT_URL` | `https://crt.sh/` | Certificate-transparency endpoint (crt.sh JSON format). Only the domain name is sent |
 | `BLACKSITE_HTTP_MAX_BYTES` | `262144` | Response body cap for every HTTP request |
+| `BLACKSITE_NMAP_PATH` | `nmap` on PATH | Path to the Nmap binary |
+| `BLACKSITE_NMAP_HOST_TIMEOUT_SECONDS` / `BLACKSITE_NMAP_MAX_SECONDS` | `120` / `900` | Nmap `--host-timeout` and the hard wall-clock limit after which Nmap is killed |
 | `BLACKSITE_MAX_SCAN_HOSTS` / `_PORTS` / `_CONNECTIONS` | `256` / `100` / `5000` | Hard limits for one reconnaissance scan |
 | `POSTGRES_PASSWORD` | (required in Compose) | Database password; letters and digits only (it is embedded in a URL) |
 

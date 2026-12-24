@@ -321,7 +321,8 @@ def test_evidence_notes_and_screenshots_validation(client, auth):
     from PIL import Image
     ok = io.BytesIO(); Image.new("RGB", (10, 10)).save(ok, "PNG")
     jpg = io.BytesIO(); Image.new("RGB", (10, 10)).save(jpg, "JPEG")
-    for name, data, code in (("a.png", ok.getvalue(), 201), ("b.png", ok.getvalue(), 409), ("c.jpg", jpg.getvalue(), 422),
+    tif = io.BytesIO(); Image.new("RGB", (10, 10)).save(tif, "TIFF")
+    for name, data, code in (("a.png", ok.getvalue(), 201), ("b.png", ok.getvalue(), 409), ("c.jpg", jpg.getvalue(), 422), ("t.png", tif.getvalue(), 422),
                              ("d.png", b"\x89PNG\r\n\x1a\nnot really", 422), ("e.png", b"x" * 2_100_000, 413)):
         r = client.post(base + "/screenshot", files={"file": (name, data, "image/png")}, headers=auth)
         assert r.status_code == code, (name, r.status_code)
@@ -366,5 +367,5 @@ def test_dashboard_reports_real_numbers(client, auth):
     assert d["findings"]["by_severity"] == {"critical": 0, "high": 2, "medium": 4, "low": 0, "info": 0} and d["findings"]["verified"] == 5
     assert sum(d["findings"]["risk_distribution"].values()) == 6
     assert d["assessments"][0]["is_sample"] and d["assessments"][0]["open_findings"] == 6
-    assert d["health"]["database"] and d["health"]["schema_revision"] == "0002" and d["version"] == "0.2.0"
+    assert d["health"]["database"] and d["health"]["schema_revision"] == "0002" and d["version"] == "0.3.0"
     assert d["audit"]["chain_intact"] and len(d["recent_scans"]) == 3

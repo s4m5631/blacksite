@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlparse
 FAKE_USERS = [("admin", "lab-admin-pw", "admin"), ("alice", "lab-alice-pw", "user"), ("bob", "lab-bob-pw", "user")]
 FAKE_NOTES = {1: ("alice", "Alice's private note: the lab party is on Friday."),
               2: ("bob", "Bob's private note: FAKE-LAB-PIN-4821 (not a real secret).")}
-SECRET_TEXT = "FAKE-LAB-SECRET: this file is outside the public folder (not a real secret)."  # nosec B105 - fake lab data
+SECRET_TEXT = "FAKE-LAB-SECRET: this file is outside the public folder (not a real secret)."  # nosec B105
 
 SECURE_HEADERS = {"Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'", "X-Content-Type-Options": "nosniff",
                   "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Permissions-Policy": "geolocation=()"}
@@ -110,8 +110,9 @@ class Handler(BaseHTTPRequestHandler):
                 if fixed:
                     row = self.state.db.execute("SELECT username, role FROM users WHERE username=? AND password=?", (user, pw)).fetchone()
                 else:
+                    # DELIBERATELY vulnerable (string-built SQL) so the lab can demonstrate SQL injection against fake in-memory data
                     row = self.state.db.execute(
-                        f"SELECT username, role FROM users WHERE username='{user}' AND password='{pw}'").fetchone()  # nosec B608 - the deliberate lab flaw
+                        f"SELECT username, role FROM users WHERE username='{user}' AND password='{pw}'").fetchone()  # nosec B608
             except sqlite3.Error as e:
                 if fixed:
                     return self._send(500, "Internal error", "text/plain", hdr)

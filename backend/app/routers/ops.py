@@ -258,7 +258,7 @@ async def add_screenshot(finding_id: int, file: UploadFile = File(...), title: s
         raise HTTPException(413, "Screenshot too large (limit 2 MB).")
     from PIL import Image
     try:
-        im = Image.open(io.BytesIO(data))
+        im = Image.open(io.BytesIO(data), formats=["PNG"])      # only the PNG decoder is ever used on uploads
         if im.format != "PNG" or im.width * im.height > 25_000_000:
             raise ValueError
         im.verify()

@@ -102,7 +102,7 @@ def test_emergency_stop_refuses_new_scans(client, auth, web):
 
 def test_unknown_kind_and_bad_params(client, auth):
     ws = setup_ws(client, auth, ["127.0.0.1"])
-    assert "Unknown scan kind" in run_scan(client, auth, ws, "nmap", "127.0.0.1", expect=422)["detail"]
+    assert "Unknown scan kind" in run_scan(client, auth, ws, "metasploit", "127.0.0.1", expect=422)["detail"]
     assert run_scan(client, auth, ws, "vuln", "http://127.0.0.1/", expect=422, checks=["rm -rf"])["detail"].startswith("checks must")
     assert run_scan(client, auth, ws, "vuln", "http://evil.com\\@127.0.0.1/", expect=422)  # parser trick refused
 

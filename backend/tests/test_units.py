@@ -20,7 +20,7 @@ def test_every_rule_used_by_modules_exists():
     import re
     from pathlib import Path
     src = "".join(p.read_text() for p in Path(rules.__file__).parent.glob("modules/*.py"))
-    used = set(re.findall(r'"((?:headers|cookie|cors|http|transport|exposure|input|tls|dns)\.[a-z_.]+)"', src))
+    used = set(re.findall(r'"((?:headers|cookie|cors|http|transport|exposure|input|tls|dns|nmap)\.[a-z_.0-9]+)"', src))
     assert used and used <= set(rules.RULES), used - set(rules.RULES)
 
 

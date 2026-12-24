@@ -45,7 +45,10 @@ class Settings(BaseSettings):
     max_scan_hosts: int = 256
     max_scan_ports: int = 100
     max_scan_connections: int = 5000       # hard cap on connection attempts in one recon scan
-    user_agent: str = "BLACKSITE/0.2 (authorised security assessment)"
+    user_agent: str = "BLACKSITE/0.3 (authorised security assessment)"
+    nmap_path: str = ""                    # empty = look for `nmap` on PATH
+    nmap_host_timeout_seconds: int = 120   # --host-timeout for each host
+    nmap_max_seconds: int = 900            # hard wall-clock limit for one Nmap run
 
     @model_validator(mode="after")
     def _check_secret(self):

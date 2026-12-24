@@ -82,7 +82,11 @@ with sync_playwright() as p:
 
     nav("Vulnerabilities"); choose("Local Lab")
     page.get_by_label("URL to assess").fill(web.url + "/")
-    page.get_by_role("button", name="Run checks").click(); wait_scan("completed")
+    page.get_by_role("button", name="Run checks").click()
+    expect(page.get_by_role("status", name="Vulnerability scan result").filter(has_text="completed")).to_be_visible(timeout=40000)
+    page.get_by_label("Nmap target range").fill("127.0.0.1"); page.get_by_label("Nmap ports").fill(f"{web.port},22,3306")
+    page.get_by_role("button", name="Run Nmap scan").click()
+    expect(page.get_by_role("status", name="Nmap scan result").filter(has_text="completed")).to_be_visible(timeout=60000)
     page.get_by_role("button", name="Git repository metadata exposed").click()
     expect(page.get_by_text("ref: refs/heads/main").first).to_be_visible()
     shot(page, "08-vulnerabilities")

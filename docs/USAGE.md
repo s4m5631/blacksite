@@ -11,6 +11,7 @@ All steps work in the UI; the CLI equivalents are shown. Replace `1` with your w
    - `blacksite intel domain 1 example.com` (domain intelligence)
    - `blacksite recon scan 1 192.168.56.0/24 --ports top` (lab ranges only)
    - `blacksite vulnerabilities scan 1 https://app.example.com/ --checks headers,cookies,cors,methods,exposure,tls`
+   - `blacksite vulnerabilities nmap 1 192.168.56.0/24 --ports top` (Nmap service/version detection with safe scripts; lab ranges only; needs Nmap installed)
    - input checks (lab targets only): add `input` and a URL with a parameter, e.g. `http://127.0.0.1:8099/vuln/xss?name=guest`
 6. **Triage findings** (*Vulnerabilities*): read the evidence, attach notes or PNG screenshots, mark `accepted`, `false_positive` or `fixed`. A fixed finding that reappears is reopened automatically.
 7. **Practise in the lab** (*Exploit Lab*, `blacksite lab run 1`): see each weakness exploited on the vulnerable version and blocked on the patched one. To scan the lab, register `127.0.0.1`, start the lab, and scan `http://127.0.0.1:<port>/vuln/...` (`blacksite lab start 1` keeps it running).

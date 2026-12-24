@@ -42,6 +42,7 @@ PASS live scan completes in the background and findings appear
 PASS secrets in evidence are redacted in the UI
 PASS screenshot evidence uploads and displays (blob images allowed by CSP)
 PASS marking a finding false-positive removes it from the open list
+PASS Nmap scan runs from the UI and reports the identified service version as a finding
 PASS recon finds the host, identifies the web service and categorises it
 PASS topology graph renders
 PASS lab lists six weaknesses with explanations
@@ -75,6 +76,6 @@ PASS login lockout message shown after repeated failures
 PASS a different username is not locked out; original operator can log back in
 PASS no JS errors, CSP violations or failed requests in the browser
 
-75/75 browser checks passed
+76/76 browser checks passed
 --- API log (warnings/errors) ---
-logs in /tmp/tmp.77MoglmGov
+logs in /tmp/tmp.njI1RwQSyj

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0] - 2026-12-23
+### Added
+- **Nmap integration** (`vulnerabilities nmap`, new panel on the Vulnerabilities page, `/api/capabilities`): service/version detection with 7 allow-listed safe scripts; always `-sT -Pn -n` (TCP connects, no raw packets), BLACKSITE's own guarded discovery first, workspace rate limit as `--max-rate`, lab ranges only; Nmap is killed on emergency stop, scope removal or a wall-clock limit; XML parsed with `defusedxml`; three new rules (identified version, cleartext service, SSLv2); simulation shows the exact command line
+- Backend Docker image installs `nmap`; CLI `blacksite vulnerabilities nmap`
+- 14 Nmap tests using the real binary (including mutation-verified process-kill checks); 76 browser checks
+
+### Changed / fixed
+- Screenshot upload restricted to the PNG decoder (mitigates the unfixed Pillow ImageMath advisory, which is documented); bandit `nosec` markers made precise; version 0.3.0
+
 ## [0.2.0] - 2026-12-22
 Stages 2-8: the intelligence, reconnaissance, vulnerability, lab, attack-path and reporting modules, plus migrations and hardening.
 

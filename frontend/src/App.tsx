@@ -57,7 +57,7 @@ export default function App() {
         <div className="px-4 py-3 md:py-4 border-b border-line flex items-center justify-between gap-2">
           <div>
             <div className="text-milbright font-bold tracking-widest">BLACKSITE</div>
-            <div className="text-mute text-xs hidden md:block">v0.2</div>
+            <div className="text-mute text-xs hidden md:block">v0.3</div>
           </div>
           <div className="flex gap-2 md:hidden">{actions}</div>
         </div>

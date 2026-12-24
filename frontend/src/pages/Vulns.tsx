@@ -23,6 +23,11 @@ export default function Vulns() {
   }, [sel?.id, sev, status]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load().catch(() => {}); setOpen(null); }, [load]);
   const scan = useScanRunner(sel, () => { load().catch(() => {}); });
+  const nmap = useScanRunner(sel, () => { load().catch(() => {}); });
+  const [caps, setCaps] = useState<{ available: boolean; version: string | null } | null>(null);
+  const [nm, setNm] = useState({ target: "", ports: "top", scripts: true });
+  useEffect(() => { api.capabilities().then((c) => setCaps(c.nmap)).catch(() => setCaps(null)); }, []);
+  const submitNmap = (e: FormEvent) => { e.preventDefault(); nmap.start("nmap", nm.target, { ports: nm.ports, ...(nm.scripts ? {} : { scripts: [] }) }); };
   const openFinding = (id: number) => sel && api.finding(sel.id, id).then(setOpen);
   const toggle = (c: string) => setChecks((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c]));
   const submit = (e: FormEvent) => { e.preventDefault(); scan.start("vuln", url, { checks }); };
@@ -42,7 +47,21 @@ export default function Vulns() {
           <div className="flex flex-wrap gap-4">{CHECKS.map((c) => (
             <label key={c} className="flex items-center gap-1"><input type="checkbox" checked={checks.includes(c)} onChange={() => toggle(c)} /> {c}{c === "input" && <span className="text-mute text-xs"> (lab only; needs ?param=)</span>}</label>))}</div>
         </form>)}
-      <ScanResult run={scan} />
+      <ScanResult run={scan} name="Vulnerability scan result" />
+      {sel && !sel.is_sample && (
+        <form onSubmit={submitNmap} className="panel p-3 space-y-2">
+          <h2 className="font-bold">Nmap service and version scan</h2>
+          <p className="text-mute text-xs max-w-prose">Identifies services and versions with Nmap, using only its safe scripts, TCP connects and your workspace rate limit. Limited to private/loopback ranges inside your scope. BLACKSITE does not match versions against CVE databases: compare them yourself.</p>
+          {caps && !caps.available ? <p className="text-amber">Nmap is not installed on the server (macOS: brew install nmap).</p> : (
+            <div className="flex flex-wrap items-center gap-3">
+              <input className="input w-56" placeholder="192.168.56.0/24 or 127.0.0.1" value={nm.target} onChange={(e) => setNm({ ...nm, target: e.target.value })} required aria-label="Nmap target range" />
+              <input className="input w-44" placeholder="ports: top or 22,80" value={nm.ports} onChange={(e) => setNm({ ...nm, ports: e.target.value })} aria-label="Nmap ports" />
+              <label className="flex items-center gap-1"><input type="checkbox" checked={nm.scripts} onChange={(e) => setNm({ ...nm, scripts: e.target.checked })} /> safe scripts</label>
+              <button className="btn-primary" disabled={nmap.busy}>{sel.simulation_mode ? "Preview Nmap scan (simulation)" : "Run Nmap scan"}</button>
+              {caps?.version && <span className="text-mute text-xs">{caps.version.split("(")[0]}</span>}
+            </div>)}
+        </form>)}
+      <ScanResult run={nmap} name="Nmap scan result" />
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="font-bold">Findings ({list.length})</h2>
         {["critical", "high", "medium", "low", "info"].map((s) => counts[s] ? <span key={s} className="flex items-center gap-1"><SevBadge sev={s} /> {counts[s]}</span> : null)}

@@ -61,6 +61,7 @@ export const api = {
     a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   },
+  capabilities: () => call<{ nmap: { available: boolean; version: string | null; safe_scripts: string[] } }>("/api/capabilities"),
   loadSample: () => call<{ id: number; name: string }>("/api/sample/load", { method: "POST" }),
   startScan: (id: number, kind: string, target: string, params: Json = {}) => call<Scan>(w(id, "/scans"), json("POST", { kind, target, params })),
   scan: (id: number, scanId: number) => call<Scan>(w(id, `/scans/${scanId}`)),

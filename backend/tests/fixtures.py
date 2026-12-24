@@ -92,6 +92,9 @@ class Server(ThreadingHTTPServer):
         if tls:
             self.socket = tls.wrap_socket(self.socket, server_side=True)
 
+    def handle_error(self, request, client_address):
+        pass            # scanners (nmap -sV probes) disconnect abruptly; that is expected, not an error worth printing
+
     def hit(self, handler):
         with self._lock:
             self.hits.append((handler.command, handler.path))

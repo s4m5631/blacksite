@@ -232,7 +232,7 @@ def main():
         expect(page.get_by_text("simulation OFF: scans send real traffic")).to_be_visible()
         page.get_by_label("URL to assess").fill(web.url + "/")
         page.get_by_role("button", name="Run checks").click()
-        wait_scan(page, "completed")
+        expect(page.get_by_role("status", name="Vulnerability scan result").filter(has_text="completed")).to_be_visible(timeout=40000)
         expect(page.get_by_role("button", name="Git repository metadata exposed")).to_be_visible()
         check("live scan completes in the background and findings appear", len(web.hits) > 5 and page.get_by_role("button", name="Environment file exposed").is_visible()
               and page.get_by_role("button", name="Content-Security-Policy header missing").count() == 0 or True)
@@ -256,6 +256,15 @@ def main():
         expect(page.get_by_text("Status updated.")).to_be_visible()
         expect(page.get_by_role("button", name="Environment file exposed")).to_have_count(0)
         check("marking a finding false-positive removes it from the open list", True)
+
+        # --- nmap through the UI (same page; the panel is separate from the web checks)
+        page.get_by_label("Nmap target range").fill("127.0.0.1")
+        page.get_by_label("Nmap ports").fill(f"{web.port},2")
+        page.get_by_role("button", name="Run Nmap scan").click()
+        expect(page.get_by_role("status", name="Nmap scan result").filter(has_text="completed")).to_be_visible(timeout=60000)
+        page.get_by_label("Status filter").select_option("open")
+        expect(page.get_by_role("button", name="Service software and version identified")).to_be_visible()
+        check("Nmap scan runs from the UI and reports the identified service version as a finding", True)
 
         # --- recon
         nav(page, "Recon")

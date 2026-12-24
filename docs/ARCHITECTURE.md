@@ -16,8 +16,8 @@ Browser -> nginx (React build, CSP, /api proxy) -> FastAPI -> services / scans /
 | `opctx.py` | **runtime enforcement**: `ctx.check(host)` = emergency stop + scope (re-read each call) + rate limit |
 | `net.py` | guarded networking: DNS with resolved-IP validation and connection pinning, HTTP with body cap and no auto-redirects, TCP probes, TLS probe |
 | `scans.py` | scan lifecycle: validation, **simulation mode**, background thread, one active scan per workspace, cancel, restart recovery |
-| `modules/intel.py`, `recon.py`, `vulns.py`, `lab.py` | the four scan/lab modules; `lab_app.py` is the loopback-only vulnerable app |
-| `rules.py`, `store.py` | catalogue of 40 finding rules; deduplicated persistence of assets, services, findings, evidence with redaction |
+| `modules/intel.py`, `recon.py`, `vulns.py`, `nmapscan.py`, `lab.py` | the scan/lab modules (`nmapscan` runs the external `nmap` binary: validated argv, no shell, `-sT -Pn`, allow-listed scripts, killed on emergency stop / scope change / time limit); `lab_app.py` is the loopback-only vulnerable app |
+| `rules.py`, `store.py` | catalogue of 43 finding rules; deduplicated persistence of assets, services, findings, evidence with redaction |
 | `attackpaths.py` | graph builder and path ranking (formula in the module docstring) |
 | `reports.py`, `sample_data.py`, `fingerprint.py` | PDF generation; labelled demo data; passive technology signatures |
 | `audit.py` | hash-chained log; process lock + PostgreSQL advisory lock + UNIQUE(prev_hash) so the chain cannot fork |

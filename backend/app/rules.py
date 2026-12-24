@@ -121,6 +121,15 @@ _R = [
          "The certificate uses an RSA key shorter than 2048 bits.", "Use RSA 2048+ or an ECDSA P-256 key.", "none", 95),
     Rule("tls.cert.weak_signature", "Weak certificate signature algorithm", "medium",
          "The certificate is signed with MD5 or SHA-1.", "Re-issue the certificate with SHA-256 or better.", "none", 95),
+    # --- Nmap (safe, allow-listed scripts only)
+    Rule("nmap.version.disclosed", "Service software and version identified", "info",
+         "Nmap version detection identified the software behind this port. Compare the version with the vendor's security advisories and a CVE database "
+         "(BLACKSITE does not match CVEs itself).", "Keep the software patched; hide version banners where the product allows it.", "none", 70),
+    Rule("nmap.service.cleartext", "Cleartext remote-access or file-transfer service exposed", "medium",
+         "A protocol that sends credentials unencrypted (Telnet, FTP, TFTP, rlogin, rsh, rexec) is reachable.",
+         "Replace it with SSH/SFTP/FTPS, or restrict it to a management network.", "none", 90),
+    Rule("nmap.tls.sslv2", "SSLv2 supported", "high",
+         "The server accepts SSL version 2, which is broken and obsolete.", "Disable SSLv2 (and SSLv3) on the server.", "none", 95),
     # --- DNS / email
     Rule("dns.spf.missing", "No SPF record", "low",
          "Without SPF, receivers cannot tell which servers may send mail for the domain, which makes spoofing easier.",

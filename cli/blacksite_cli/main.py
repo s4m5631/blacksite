@@ -276,6 +276,20 @@ def vuln_scan(workspace_id: int, url: str, checks: str = typer.Option("", help="
     raise typer.Exit(0 if sc.status in ("completed", "simulated") else 1)
 
 
+@vuln_app.command("nmap")
+def vuln_nmap(workspace_id: int, target: str, ports: str = typer.Option("top", help="Comma-separated ports or 'top'"),
+              no_scripts: bool = typer.Option(False, "--no-scripts", help="Version detection only, no NSE scripts"),
+              no_discovery: bool = typer.Option(False, "--no-discovery"), user: str = AS):
+    """Nmap service/version detection plus allow-listed SAFE scripts on an authorised private/loopback range (TCP connects only)."""
+    params = {"ports": ports, "discovery": not no_discovery}
+    if no_scripts:
+        params["scripts"] = []
+    sc, _ = _run_scan(workspace_id, "nmap", target, params, user)
+    if sc.status != "simulated":
+        _print_summary(sc)
+    raise typer.Exit(0 if sc.status in ("completed", "simulated") else 1)
+
+
 @vuln_app.command("list")
 def vuln_list(workspace_id: int, severity: str = typer.Option(None), status: str = typer.Option("open"), user: str = AS):
     """List findings, most severe first."""

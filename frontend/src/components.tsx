@@ -64,13 +64,13 @@ export function useScanRunner(ws: Workspace | null, onFinished?: () => void) {
 
 const STATUS_TONE: Record<string, "mute" | "amber" | "green" | "red"> = { completed: "green", running: "amber", queued: "amber", simulated: "amber", stopped: "amber", failed: "red" };
 
-export function ScanResult({ run }: { run: ReturnType<typeof useScanRunner> }) {
+export function ScanResult({ run, name }: { run: ReturnType<typeof useScanRunner>; name?: string }) {
   const { scan, error, busy, cancel } = run;
   if (error) return <div role="alert" className="text-amber">{error}</div>;
   if (!scan) return null;
   const s = scan.summary ?? {};
   return (
-    <div className="panel" role="status" aria-live="polite">
+    <div className="panel" role="status" aria-live="polite" aria-label={name}>
       <div className="panel-title flex items-center gap-2">
         Scan #{scan.id} · {scan.kind} · <Tag tone={STATUS_TONE[scan.status] ?? "mute"}>{scan.status}</Tag>
         {busy && <button className="btn ml-auto" onClick={cancel}>Stop scan</button>}
